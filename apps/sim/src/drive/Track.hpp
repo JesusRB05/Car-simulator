@@ -86,6 +86,9 @@ struct TrackDescription {
     Real kerbWidth = 1.0;                    // kerb band beyond the asphalt (m)
     Real startZ = 40.0;                      // z of the start/finish line (m)
     bool loop = true;
+    // Lap timing: where sectors 2.. begin, as fractions of the lap length from
+    // the start line, strictly increasing in (0, 1). Empty = three equal sectors.
+    std::vector<Real> sectorFractions;
 };
 
 // The compiled-in Sunset Circuit layout, used when no track is loaded from

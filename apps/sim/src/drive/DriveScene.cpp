@@ -12,11 +12,14 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "Scenes.hpp"
+#include "drive/LapTimer.hpp"
 #include "physics/Math.hpp"
 #include "render/DebugDraw.hpp"
 #include "render/Mesh.hpp"
@@ -146,16 +149,16 @@ const char* gearLabel(int gear) {
     return labels[index];
 }
 
-std::string formatLap(double seconds) {
-    if (seconds <= 0.0) {
-        return "--:--.---";
-    }
-    const int minutes = static_cast<int>(seconds / 60.0);
-    const double rest = seconds - 60.0 * minutes;
-    char buffer[32];
-    std::snprintf(buffer, sizeof(buffer), "%d:%06.3f", minutes, rest);
-    return buffer;
-}
+// Start-lights sequence: three seconds, held on the brakes.
+constexpr double kCountdownSeconds = 3.0;
+// A grid slot sits this far behind the line, so the first lap starts with a
+// crossing like every other one.
+constexpr double kGridBehindLine = 6.0;
+// A wheel counts as off the road beyond the asphalt edge plus the kerb band
+// (at least a metre) and this allowance for the contact patch and the spline's
+// small deviation from the authored centreline.
+constexpr double kTrackLimitMargin = 0.5;
+constexpr double kGravity = 9.80665;
 
 } // namespace
 
@@ -182,6 +185,7 @@ DriveScene::DriveScene(rhi::Device& device, const TrackDescription& description,
     setAidsEnabled(true, true, true);
     buildMeshes(device);
     buildObstacles(device);
+    buildTiming();
     reset();
 }
 
@@ -195,13 +199,22 @@ void DriveScene::reset() {
         // so only x and z matter here.
         position = circuit_->startPosition;
         heading = static_cast<Real>(circuit_->startHeading);
+        // The layout's start is the line itself; the car waits behind it.
+        position.x += std::sin(heading) * kGridBehindLine;
+        position.z += std::cos(heading) * kGridBehindLine;
     }
     car_->reset(position, heading);
     remainder_ = 0.0;
-    lapStarted_ = false;
-    halfwayReached_ = false;
-    lapStartTime_ = 0.0;
-    previousAlong_ = track_.project(position.x, position.z).along;
+    // A reset is a new attempt: the lap in progress is abandoned, the lights
+    // count down again and the best laps survive.
+    lapTimer_.reset();
+    savedLaps_ = 0;
+    countdownEnd_ = world_.time() + kCountdownSeconds;
+    goTime_ = -1.0e9;
+    offTrack_ = false;
+    cutCounter_ = 0;
+    gForce_ = glm::vec2(0.0f);
+    previousVelocity_ = physics::Vec3(0.0);
     cameraSnap_ = true;
 }
 
@@ -236,7 +249,7 @@ void DriveScene::setKeys(const DriveKeys& keys) {
     const double steerDigital = (keys.left ? 1.0 : 0.0) - (keys.right ? 1.0 : 0.0);
     input.steer = std::abs(keys.steerAnalog) > 0.02 ? keys.steerAnalog : steerDigital;
     input.handbrake = keys.handbrake || keys.handbrakeAnalog > 0.5;
-    car_->setInput(input);
+    applyInput(input);
 }
 
 void DriveScene::setAidsEnabled(bool abs, bool tcs, bool esc) {
@@ -278,7 +291,7 @@ void DriveScene::simulate(double seconds) {
 void DriveScene::autopilot(double seconds) {
     const int steps = static_cast<int>(seconds / world_.fixedStep + 0.5);
     for (int i = 0; i < steps; ++i) {
-        car_->setInput(autopilotInput());
+        applyInput(autopilotInput());
         car_->step(world_.fixedStep);
         updateLapTimer();
     }
@@ -339,13 +352,53 @@ vehicle::VehicleInput DriveScene::autopilotInput() const {
     return input;
 }
 
+void DriveScene::applyInput(VehicleInput input) {
+    if (countingDown()) {
+        // Held on the grid until the lights go out; the wheel still turns.
+        input.throttle = 0.0;
+        input.brake = 1.0;
+        input.handbrake = true;
+    }
+    car_->setInput(input);
+}
+
+void DriveScene::setLapRecordFile(std::filesystem::path file) {
+    recordFile_ = std::move(file);
+    if (recordFile_.empty()) {
+        return;
+    }
+    std::ifstream in(recordFile_);
+    if (!in) {
+        return;
+    }
+    std::stringstream text;
+    text << in.rdbuf();
+    LapRecords records;
+    if (LapRecords::parse(text.str(), records)) {
+        lapTimer_.setRecords(records);
+    }
+}
+
+bool DriveScene::allWheelsOffTrack() const {
+    const std::vector<TrackSample>& samples = track_.samples();
+    const double allowance = std::max(static_cast<double>(track_.kerbWidth()), 1.0) + kTrackLimitMargin;
+    for (const VehicleCorner& corner : car_->corners()) {
+        const Vec3& point = corner.contact ? corner.contactPoint : corner.wheelCentre;
+        const Track::Projection projection = track_.project(point.x, point.z);
+        if (projection.found && std::abs(projection.lateral) <= samples[projection.segment].halfWidth + allowance) {
+            return false; // this wheel is on the asphalt or a kerb
+        }
+    }
+    return true;
+}
+
 void DriveScene::updateLapTimer() {
     const Vec3& position = car_->chassis().position;
-    const Track::Projection projection = track_.project(position.x, position.z);
+    const double now = world_.time();
 
-    // Surface for the HUD, derived from the projection we already have instead of
-    // a second full track sample (which would re-project and re-evaluate the
-    // terrain) every physics step.
+    // Surface for the HUD, derived from one projection per step instead of a
+    // full track sample (which would re-evaluate the terrain every step).
+    const Track::Projection projection = track_.project(position.x, position.z);
     lastSurface_ = Surface::Grass;
     if (projection.found) {
         const TrackSample& sample = track_.samples()[projection.segment];
@@ -357,34 +410,122 @@ void DriveScene::updateLapTimer() {
         }
     }
 
-    if (!projection.found) {
-        return;
+    if (goTime_ < countdownEnd_ && now >= countdownEnd_) {
+        goTime_ = countdownEnd_;
     }
-    const double length = track_.length();
-    const double startDistance = track_.samples()[track_.startIndex()].distance;
-    const auto relative = [&](double along) { return std::fmod(along - startDistance + 2.0 * length, length); };
-    const double previous = relative(previousAlong_);
-    const double current = relative(projection.along);
-    previousAlong_ = projection.along;
+    if (countingDown()) {
+        return; // held on the grid: nothing to time
+    }
+    lapTimer_.update(now, position.x, position.z);
 
-    if (current > 0.4 * length && current < 0.6 * length) {
-        halfwayReached_ = true;
+    // Every 10 ms: track limits (all four wheels off) and the g-force meter.
+    if (++cutCounter_ >= 10) {
+        cutCounter_ = 0;
+        offTrack_ = allWheelsOffTrack();
+        if (offTrack_) {
+            lapTimer_.invalidate();
+        }
+        const physics::RigidBody& body = car_->chassis();
+        const Vec3 accel = (body.linearVelocity - previousVelocity_) * (1.0 / (10.0 * world_.fixedStep));
+        previousVelocity_ = body.linearVelocity;
+        const Vec3 right = body.localToWorldDirection(Vec3(1.0, 0.0, 0.0));
+        const Vec3 forward = body.localToWorldDirection(Vec3(0.0, 0.0, -1.0));
+        const glm::vec2 sample(static_cast<float>(-(accel.x * right.x + accel.y * right.y + accel.z * right.z) / kGravity),
+                               static_cast<float>((accel.x * forward.x + accel.y * forward.y + accel.z * forward.z) /
+                                                  kGravity));
+        if (std::abs(sample.x) < 8.0f && std::abs(sample.y) < 8.0f) { // ignore crash spikes
+            gForce_ += (sample - gForce_) * 0.25f;
+        }
     }
-    const bool crossedForwards = previous > length - 50.0 && current < 50.0;
-    if (!crossedForwards) {
-        return;
+
+    // A finished lap: remember a new personal best and keep the records on disk.
+    if (lapTimer_.completedLaps() != savedLaps_) {
+        savedLaps_ = lapTimer_.completedLaps();
+        if (lapTimer_.lastLapWasBest()) {
+            bestFlashAt_ = now;
+        }
+        if (lapTimer_.lastLapValid() && !recordFile_.empty()) {
+            std::error_code error;
+            std::filesystem::create_directories(recordFile_.parent_path(), error);
+            std::ofstream out(recordFile_, std::ios::trunc);
+            if (out) {
+                out << lapTimer_.records().serialize();
+            }
+        }
     }
-    const double now = world_.time();
-    if (lapStarted_ && halfwayReached_) {
-        lastLap_ = now - lapStartTime_;
-        bestLap_ = bestLap_ <= 0.0 ? lastLap_ : std::min(bestLap_, lastLap_);
-        ++laps_;
+}
+
+void DriveScene::buildTiming() {
+    const std::vector<TrackSample>& samples = track_.samples();
+    const double length = track_.length();
+    const double startDistance = samples[track_.startIndex()].distance;
+    const double across = track_.halfWidth() + track_.kerbWidth() + 4.0;
+
+    const auto gateAtFraction = [&](double fraction, bool sector) {
+        const double distance = std::fmod(startDistance + fraction * length, length);
+        const auto it = std::lower_bound(samples.begin(), samples.end(), distance,
+                                         [](const TrackSample& sample, double d) { return sample.distance < d; });
+        const TrackSample& sample =
+            samples[std::min<std::size_t>(static_cast<std::size_t>(it - samples.begin()), samples.size() - 1)];
+        TimingGate gate;
+        gate.x = sample.position.x;
+        gate.z = sample.position.z;
+        gate.dirX = sample.tangent.x;
+        gate.dirZ = sample.tangent.z;
+        gate.halfWidth = across;
+        gate.sector = sector;
+        return gate;
+    };
+
+    LapTimer::Config config;
+    config.start = gateAtFraction(0.0, true);
+    if (circuit_ && circuit_->hasStart) {
+        // The authored line wins over the spline's approximation of it.
+        const double heading = circuit_->startHeading;
+        config.start.x = circuit_->startPosition.x;
+        config.start.z = circuit_->startPosition.z;
+        config.start.dirX = -std::sin(heading);
+        config.start.dirZ = -std::cos(heading);
     }
-    if (!lapStarted_ || halfwayReached_) {
-        lapStarted_ = true;
-        lapStartTime_ = now;
-        halfwayReached_ = false;
+
+    const std::vector<double> sectors = description_.sectorFractions.empty()
+                                            ? std::vector<double>{1.0 / 3.0, 2.0 / 3.0}
+                                            : std::vector<double>(description_.sectorFractions.begin(),
+                                                                  description_.sectorFractions.end());
+    // Checkpoints every ~150 m keep the delta fresh between the sector gates.
+    struct Entry {
+        double fraction;
+        bool sector;
+    };
+    std::vector<Entry> entries;
+    for (const double fraction : sectors) {
+        entries.push_back({fraction, true});
     }
+    const int checkpoints = static_cast<int>(std::lround(length / 150.0));
+    for (int k = 1; k < checkpoints; ++k) {
+        const double fraction = static_cast<double>(k) / checkpoints;
+        bool close = false;
+        for (const double sector : sectors) {
+            close = close || std::abs(sector - fraction) * length < 30.0;
+        }
+        if (!close) {
+            entries.push_back({fraction, false});
+        }
+    }
+    std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.fraction < b.fraction; });
+    for (const Entry& entry : entries) {
+        config.gates.push_back(gateAtFraction(entry.fraction, entry.sector));
+    }
+    lapTimer_.configure(config);
+
+    // Minimap outline.
+    std::vector<glm::vec2> outline;
+    const std::size_t stride = std::max<std::size_t>(1, samples.size() / 300);
+    for (std::size_t i = 0; i < samples.size(); i += stride) {
+        outline.emplace_back(static_cast<float>(samples[i].position.x), static_cast<float>(samples[i].position.z));
+    }
+    hud_.setCourse(std::move(outline),
+                   glm::vec2(static_cast<float>(config.start.x), static_cast<float>(config.start.z)));
 }
 
 void DriveScene::buildMeshes(rhi::Device& device) {
@@ -781,6 +922,34 @@ void DriveScene::updateCamera(float aspect, double frameDelta, render::Scene& sc
 
 void DriveScene::drawHud() {
     const VehicleModel& car = *car_;
+    {
+        const double now = world_.time();
+        const physics::RigidBody& body = car.chassis();
+        HudFrame frame;
+        frame.speed = car.forwardSpeed();
+        frame.gear = car.gear();
+        frame.shifting = car.shifting();
+        frame.rpm = car.engineSpeed() * 60.0 / kTwoPi;
+        frame.idleRpm = car.setup().engine.config.idleSpeed * 60.0 / kTwoPi;
+        frame.limitRpm = car.setup().engine.config.revLimit * 60.0 / kTwoPi;
+        frame.throttle = car.throttle();
+        frame.brake = car.brake();
+        frame.clutch = 1.0 - car.clutchEngagement();
+        frame.steer = std::clamp(car.steerAngle() / std::max(car.setup().maxSteerAngle, 1e-3), -1.0, 1.0);
+        frame.gLat = gForce_.x;
+        frame.gLong = gForce_.y;
+        frame.timer = &lapTimer_;
+        frame.simTime = now;
+        frame.offTrack = offTrack_;
+        frame.countdown = std::max(0.0, countdownEnd_ - now);
+        frame.sinceGo = now - goTime_;
+        frame.bestFlashAge = now - bestFlashAt_;
+        frame.carPosition = glm::vec2(static_cast<float>(body.position.x), static_cast<float>(body.position.z));
+        hud_.draw(frame);
+    }
+    if (!debugOverlay_) {
+        return;
+    }
     ImGui::SetNextWindowPos(ImVec2(290.0f, 40.0f), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(400.0f, 0.0f), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Drive")) {
@@ -826,9 +995,10 @@ void DriveScene::drawHud() {
     ImGui::TextDisabled("throttle x%.2f", aids_.throttleScale());
 
     ImGui::Separator();
-    const double current = lapStarted_ ? world_.time() - lapStartTime_ : 0.0;
-    ImGui::Text("Lap %d   current %s", laps_ + 1, formatLap(current).c_str());
-    ImGui::Text("Last %s   Best %s", formatLap(lastLap_).c_str(), formatLap(bestLap_).c_str());
+    ImGui::Text("Lap %d   current %s", lapTimer_.lapNumber(),
+                formatLapTime(lapTimer_.currentLapTime(world_.time())).c_str());
+    ImGui::Text("Last %s   Best %s", formatLapTime(lapTimer_.lastLap()).c_str(),
+                formatLapTime(lapTimer_.bestLap()).c_str());
 
     ImGui::Separator();
     if (ImGui::BeginTable("wheels", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchSame)) {
@@ -878,7 +1048,7 @@ void DriveScene::drawHud() {
     const char* cameraNames[] = {"chase", "cockpit", "orbit", "side"};
     ImGui::Text("Camera: %s   Sim time %.1f s", cameraNames[static_cast<int>(cameraMode_)], world_.time());
     ImGui::TextDisabled("W/Up throttle  S/Down brake/reverse  A/D steer");
-    ImGui::TextDisabled("Space handbrake  R reset  C camera  G debug draw");
+    ImGui::TextDisabled("Space handbrake  R reset  C camera  G debug  H HUD  U units");
     ImGui::End();
 }
 

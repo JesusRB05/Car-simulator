@@ -708,6 +708,10 @@ int runHeadless(const HeadlessOptions& options) {
             driveScene->simulate(1.0);
             if (options.time > 0.0) {
                 driveScene->autopilot(options.time);
+                const drive::LapTimer& laps = driveScene->lapTimer();
+                std::printf("[headless] autopilot %.1f s: %d lap(s) completed, last %s%s, best %s\n", options.time,
+                            laps.completedLaps(), drive::formatLapTime(laps.lastLap()).c_str(),
+                            laps.lastLapValid() ? "" : " (invalid)", drive::formatLapTime(laps.bestLap()).c_str());
             }
             // A grid start: the player's car plus the other cars standing still
             // on the layout's slots, so a capture or a measurement sees the

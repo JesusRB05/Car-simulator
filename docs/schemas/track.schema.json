@@ -53,6 +53,18 @@
       },
       "additionalProperties": false
     },
+    "timing": {
+      "type": "object",
+      "description": "Lap timing. Optional: the layout's own sector distances, or three equal sectors, are used when absent.",
+      "properties": {
+        "sectors_m": {
+          "type": "array",
+          "description": "Arc length (m) from the start line at which sectors 2.. begin; strictly increasing and shorter than the lap.",
+          "items": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      },
+      "additionalProperties": false
+    },
     "start": {
       "type": "object",
       "properties": {
