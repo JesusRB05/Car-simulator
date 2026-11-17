@@ -13,6 +13,8 @@ add_executable(sim
     src/Scenes.cpp
     src/SimUi.cpp
     src/drive/DriveScene.cpp
+    src/drive/Hud.cpp
+    src/drive/LapTimer.cpp
     src/drive/Json.cpp
     src/drive/MeshLods.cpp
     src/drive/Obstacles.cpp
