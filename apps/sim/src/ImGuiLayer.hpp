@@ -1,4 +1,4 @@
-﻿// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Car Simulator contributors
 #pragma once
 
@@ -29,6 +29,10 @@ public:
     void onSwapchainRecreated(rhi::Swapchain& swapchain);
 
     bool processEvent(const SDL_Event& event);
+
+    // Keyboard/gamepad menu navigation. On for the menus and the pause screen,
+    // off while driving so arrow keys and pedals never steer ImGui.
+    void setNavigationEnabled(bool enabled);
 
     void beginFrame();
     void endFrame(VkCommandBuffer commandBuffer);
