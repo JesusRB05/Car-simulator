@@ -169,6 +169,62 @@ bool readHills(const toml::table& root, std::vector<drive::TrackHill>& out, Pars
     return context.ok();
 }
 
+// Sector splits for lap timing. `[timing] sectors_m` lists the arc length (m,
+// from the start line) at which sectors 2.. begin; it overrides the layout's own
+// sector distances. Both become fractions of the lap, so the analytic circuit
+// (whose length differs slightly from the authored one) places them correctly.
+void readTiming(const toml::table& root, const drive::TrackLayout* layout, drive::TrackDescription& description,
+                ParseContext& context) {
+    std::vector<double> splits;
+    double length = 0.0;
+    if (layout != nullptr) {
+        length = layout->lengthMeters;
+        for (const double distance : layout->sectorDistances) {
+            if (distance > 0.0) {
+                splits.push_back(distance);
+            }
+        }
+    }
+    if (const toml::node* node = root.get("timing")) {
+        const toml::table* timing = node->as_table();
+        if (timing == nullptr) {
+            context.fail("'timing' must be a table");
+            return;
+        }
+        if (const toml::node* sectors = timing->get("sectors_m")) {
+            const toml::array* array = sectors->as_array();
+            if (array == nullptr) {
+                context.fail("'timing.sectors_m' must be an array of distances in metres");
+                return;
+            }
+            splits.clear();
+            for (std::size_t i = 0; i < array->size(); ++i) {
+                const auto value = (*array)[i].value<double>();
+                if (!value || !(*value > 0.0) || (!splits.empty() && *value <= splits.back())) {
+                    context.fail("'timing.sectors_m' must be positive and strictly increasing");
+                    return;
+                }
+                splits.push_back(*value);
+            }
+        }
+    }
+    if (splits.empty()) {
+        return;
+    }
+    if (length <= 0.0) {
+        // Procedural circuit: measure the analytic lap.
+        length = static_cast<double>(drive::Track(description).length());
+    }
+    description.sectorFractions.clear();
+    for (const double distance : splits) {
+        const double fraction = distance / length;
+        if (fraction > 1.0e-3 && fraction < 1.0 - 1.0e-3 &&
+            (description.sectorFractions.empty() || fraction > description.sectorFractions.back())) {
+            description.sectorFractions.push_back(fraction);
+        }
+    }
+}
+
 std::optional<TrackSpec> parseTrackSpecImpl(const toml::table& root, std::string_view sourcePath,
                                             const vfs::VirtualFileSystem* vfs, ParseContext& context) {
     TrackSpec spec;
@@ -229,6 +285,7 @@ std::optional<TrackSpec> parseTrackSpecImpl(const toml::table& root, std::string
     }
     description.loop = true;
     readHills(root, description.hills, context);
+    readTiming(root, spec.layout ? &*spec.layout : nullptr, description, context);
 
     if (!context.ok()) {
         return std::nullopt;

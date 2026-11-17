@@ -2,12 +2,15 @@
 // Copyright (C) 2026 The Car Simulator contributors
 #pragma once
 
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include <glm/glm.hpp>
 
+#include "drive/Hud.hpp"
+#include "drive/LapTimer.hpp"
 #include "drive/Obstacles.hpp"
 #include "drive/Track.hpp"
 #include "drive/TrackAssets.hpp"
@@ -125,7 +128,17 @@ public:
     // Places the camera exactly on its target (no smoothing) on the next build.
     void snapCamera() { cameraSnap_ = true; }
 
+    // The racing HUD (and, with the debug overlay on, the telemetry window).
     void drawHud();
+    // Shows the engineering telemetry window next to the HUD (the `G` toggle).
+    void setDebugOverlay(bool enabled) { debugOverlay_ = enabled; }
+    Hud& hud() { return hud_; }
+    const LapTimer& lapTimer() const { return lapTimer_; }
+    // True while the start lights count down and the car is held.
+    bool countingDown() const { return countdownEnd_ > world_.time(); }
+    // Where this car+track's best laps live; loaded now and rewritten whenever a
+    // lap improves them. Without a file nothing is persisted (headless runs).
+    void setLapRecordFile(std::filesystem::path file);
     void drawDebug(render::DebugDraw& draw) const;
 
     // Driver aids (ABS/TCS/ESC) of the car in this scene. The unit is attached
@@ -142,6 +155,9 @@ private:
     void buildMeshes(rhi::Device& device);
     void buildObstacles(rhi::Device& device);
     void updateLapTimer();
+    void buildTiming();
+    void applyInput(vehicle::VehicleInput input);
+    bool allWheelsOffTrack() const;
     void updateCamera(float aspect, double frameDelta, render::Scene& scene);
     // One step of the autopilot: a VehicleInput from the track geometry.
     vehicle::VehicleInput autopilotInput() const;
@@ -205,15 +221,19 @@ private:
     float orbitPitch_ = 0.35f;
     float orbitDistance_ = 9.0f;
 
-    // Lap timing: a lap counts when the car crosses the start line forwards
-    // after having driven past the far half of the circuit.
-    bool lapStarted_ = false;
-    bool halfwayReached_ = false;
-    double lapStartTime_ = 0.0;
-    double lastLap_ = 0.0;
-    double bestLap_ = 0.0;
-    int laps_ = 0;
-    double previousAlong_ = 0.0;
+    // Lap timing, the HUD and the start flow. Times are simulation seconds.
+    LapTimer lapTimer_;
+    Hud hud_;
+    bool debugOverlay_ = false;
+    std::filesystem::path recordFile_;
+    int savedLaps_ = 0;
+    double countdownEnd_ = 0.0; // sim time the lights go out (reset() sets it)
+    double goTime_ = -1.0e9;    // sim time the lights went out
+    double bestFlashAt_ = -1.0e9;
+    bool offTrack_ = false;
+    int cutCounter_ = 0;
+    glm::vec2 gForce_{0.0f}; // smoothed (lateral, longitudinal) in g
+    physics::Vec3 previousVelocity_{0.0};
     Surface lastSurface_ = Surface::Asphalt;
 };
 
