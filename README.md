@@ -116,8 +116,9 @@ Being honest about the gaps helps contributors pick something useful:
 
 - The app has no content browser for installing a mod from a catalog yet (the
   mod system is in place; the download catalog is not).
-- Imported circuits are drawn and drive on their collision mesh, but barrier
-  collision volumes are not imported: the walls are visual only.
+- Imported circuits' barrier nodes (`barrier*`, `wall_*` or `extras.barrier`)
+  are solid for the chassis box only; buildings, grandstands and trees are
+  still visual only.
 - Normal, metallic-roughness and occlusion maps are read by the loader but not
   sampled yet; the two shipped assets encode everything the shader needs in the
   base colour and emissive maps.

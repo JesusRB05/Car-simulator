@@ -46,6 +46,14 @@ std::shared_ptr<DriveTrackAssets> loadDriveTrackAssets(rhi::Device* device, cons
                                     spec.modelPath, model->tiles.size(), triangles, lodTriangles,
                                     model->collision.indices.size() / 3);
 
+    if (!model->barriers.indices.empty()) {
+        auto bvh = std::make_shared<physics::TriangleMeshBvh>();
+        bvh->build(model->barriers);
+        assets->barriers = std::move(bvh);
+    }
+    core::Log::get("content")->info("circuit '{}': {} barrier triangle(s)", spec.modelPath,
+                                    model->barriers.indices.size() / 3);
+
     assets->model = std::move(model);
     if (spec.layout && spec.layout->hasStart) {
         assets->hasStart = true;

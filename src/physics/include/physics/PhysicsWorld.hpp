@@ -50,6 +50,19 @@ struct WorldSnapshot {
     std::vector<ContactImpulseState> contacts;
 };
 
+// What a contact pair did in the last step: the summed normal impulse the
+// solver applied (N*s), with the manifold's deepest point and its normal (from
+// body A towards body B). Collected only when `recordContactReports` is set.
+struct ContactReport {
+    std::size_t bodyA = 0;
+    std::size_t bodyB = 0;
+    int count = 0;
+    Vec3 point{0.0};
+    Vec3 normal{0.0};
+    Real penetration = 0.0;    // deepest point, m (negative while speculative)
+    Real normalImpulse = 0.0;  // sum over the manifold points, N*s
+};
+
 // Owns bodies, joints and force elements and advances them with a deterministic
 // fixed step. Bodies are stored in a deque so pointers handed out by
 // createBody() stay valid for the lifetime of the world.
@@ -117,6 +130,12 @@ public:
     bool enableSubStepping = false;
     int maxSubSteps = 32;
     Real maxSubStepDistance = 0.02; // m
+
+    // Opt-in telemetry: when set, `contactReports()` lists every contact pair of
+    // the last step with the impulse that resolved it (damage models and audio
+    // read it). Off by default; it never feeds back into the simulation.
+    bool recordContactReports = false;
+    const std::vector<ContactReport>& contactReports() const { return contactReports_; }
 
     RigidBody& createBody();
     std::size_t bodyCount() const { return bodies_.size(); }
@@ -203,6 +222,7 @@ private:
     std::deque<std::unique_ptr<ForceElement>> forceElements_;
     std::vector<std::unique_ptr<Constraint>> contacts_;
     std::vector<std::uint64_t> contactKeys_;
+    std::vector<ContactReport> contactReports_;
     std::unordered_map<std::uint64_t, ContactImpulseCache> contactCache_;
     Real accumulator_ = 0.0;
     double time_ = 0.0;

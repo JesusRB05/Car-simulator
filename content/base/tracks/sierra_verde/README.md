@@ -74,7 +74,5 @@ this circuit instead of the procedural one and the wheels query its triangles:
 - **Fallback**: outside the mapped surface (a car that leaves the world) the
   analytic circuit derived from `track.json` supports the wheels.
 
-Known limitation: the imported circuit supports the wheels but does not yet
-create collision volumes for the barriers and buildings, so the chassis can
-pass through a wall. The barriers' geometry and their `extras.collision` flags
-are already there for that step.
+The `barriers_*` nodes are imported as a separate, solid collision mesh the
+chassis hits (see `docs/DRIVE.md`); buildings, stands and trees are not solid.

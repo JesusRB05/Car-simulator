@@ -11,6 +11,7 @@
 #include "physics/Heightfield.hpp"
 #include "physics/PhysicsWorld.hpp"
 #include "physics/TriangleMesh.hpp"
+#include "physics/TriangleMeshBvh.hpp"
 
 namespace sim::physics {
 namespace {
@@ -769,6 +770,201 @@ int boxMesh(const RigidBody& meshBody, const RigidBody& box, ContactPoint* out, 
     return count;
 }
 
+
+// Clips the polygon `poly` (box-local coordinates) to the box [-h, h] with
+// Sutherland-Hodgman, one slab at a time.
+void clipToBox(std::vector<Vec3>& poly, const Vec3& h) {
+    std::vector<Vec3> next;
+    for (int axis = 0; axis < 3; ++axis) {
+        for (const Real sign : {-1.0, 1.0}) {
+            const Real limit = sign * (axis == 0 ? h.x : (axis == 1 ? h.y : h.z));
+            const auto inside = [&](const Vec3& p) { return sign * (p[axis] - limit) <= 0.0; };
+            next.clear();
+            const std::size_t count = poly.size();
+            for (std::size_t i = 0; i < count; ++i) {
+                const Vec3& current = poly[i];
+                const Vec3& following = poly[(i + 1) % count];
+                const bool currentIn = inside(current);
+                const bool followingIn = inside(following);
+                if (currentIn) {
+                    next.push_back(current);
+                }
+                if (currentIn != followingIn) {
+                    const Real t = (limit - current[axis]) / (following[axis] - current[axis]);
+                    next.push_back(current + (following - current) * t);
+                }
+            }
+            poly.swap(next);
+            if (poly.empty()) {
+                return;
+            }
+        }
+    }
+}
+
+// Box (b) against a BVH-accelerated static triangle mesh (a, authored in world
+// space). Every triangle near the box is tested with a separating-axis test
+// (box faces, triangle normal and the nine edge pairs); the axis of least
+// overlap gives the contact normal, always oriented from the mesh towards the
+// box so a thin wall is solid from whichever side the car arrives. The contact
+// points are the triangle clipped to the box, which gives a face-on hit a proper
+// multi-point manifold instead of a single corner. `margin` makes separated
+// triangles within that gap speculative contacts, so a fast car cannot tunnel.
+int boxMeshBvh(const RigidBody& meshBody, const RigidBody& box, ContactPoint* out, int maxPoints, Real margin) {
+    const TriangleMeshBvh& bvh = *meshBody.shape.meshBvh;
+    const TriangleMesh& mesh = bvh.mesh();
+    const Vec3 half = box.shape.halfExtents;
+    const Vec3 centre = box.position;
+    const Vec3 axes[3] = {box.localToWorldDirection(Vec3(1.0, 0.0, 0.0)),
+                          box.localToWorldDirection(Vec3(0.0, 1.0, 0.0)),
+                          box.localToWorldDirection(Vec3(0.0, 0.0, 1.0))};
+    const Aabb boxBounds = computeAabb(box);
+    const Aabb query{boxBounds.min - Vec3(margin), boxBounds.max + Vec3(margin)};
+
+    std::vector<std::size_t> nearby;
+    bvh.queryAabb(query, nearby);
+
+    struct Candidate {
+        Real penetration;
+        Vec3 normal;
+        Vec3 point;
+    };
+    std::vector<Candidate> candidates;
+
+    for (const std::size_t triangle : nearby) {
+        Vec3 v[3];
+        mesh.triangle(triangle, v[0], v[1], v[2]);
+        const Vec3 edges[3] = {v[1] - v[0], v[2] - v[1], v[0] - v[2]};
+        const Vec3 faceNormal = glm::cross(edges[0], -edges[2]);
+        const Real faceLength = glm::length(faceNormal);
+        if (faceLength < 1e-12) {
+            continue; // degenerate sliver
+        }
+
+        Vec3 testAxes[13];
+        Real bias[13];
+        int axisCount = 0;
+        for (int i = 0; i < 3; ++i) {
+            testAxes[axisCount] = axes[i];
+            bias[axisCount++] = 0.0;
+        }
+        testAxes[axisCount] = faceNormal / faceLength;
+        bias[axisCount++] = 0.0;
+        for (int i = 0; i < 3; ++i) {
+            for (int j = 0; j < 3; ++j) {
+                const Vec3 cross = glm::cross(axes[i], edges[j]);
+                const Real length = glm::length(cross);
+                if (length < 1e-9) {
+                    continue;
+                }
+                testAxes[axisCount] = cross / length;
+                bias[axisCount++] = 1e-3; // prefer a face axis on a near tie
+            }
+        }
+
+        Real bestPenetration = kInfinity;
+        Real bestScore = kInfinity;
+        Vec3 bestNormal(0.0, 1.0, 0.0);
+        bool separated = false;
+        for (int a = 0; a < axisCount; ++a) {
+            const Vec3& axis = testAxes[a];
+            const Real radius = half.x * std::abs(glm::dot(axis, axes[0])) +
+                                half.y * std::abs(glm::dot(axis, axes[1])) +
+                                half.z * std::abs(glm::dot(axis, axes[2]));
+            const Real boxCentre = glm::dot(axis, centre);
+            Real low = kInfinity;
+            Real high = -kInfinity;
+            for (const Vec3& vertex : v) {
+                const Real projection = glm::dot(axis, vertex) - boxCentre; // relative to the box centre
+                low = std::min(low, projection);
+                high = std::max(high, projection);
+            }
+            // Orient the axis from the triangle towards the box centre.
+            const Real sign = (low + high) <= 0.0 ? 1.0 : -1.0;
+            const Real triangleMax = sign > 0.0 ? high : -low;
+            const Real penetration = triangleMax + radius;
+            if (penetration < -margin) {
+                separated = true;
+                break;
+            }
+            const Real score = penetration + bias[a];
+            if (score < bestScore) {
+                bestScore = score;
+                bestPenetration = penetration;
+                bestNormal = axis * sign;
+            }
+        }
+        if (separated) {
+            continue;
+        }
+
+        // Contact points: the triangle clipped to the box (box-local), each
+        // measured against the box face that faces the triangle.
+        std::vector<Vec3> polygon;
+        polygon.reserve(9);
+        for (const Vec3& vertex : v) {
+            const Vec3 d = vertex - centre;
+            polygon.emplace_back(glm::dot(d, axes[0]), glm::dot(d, axes[1]), glm::dot(d, axes[2]));
+        }
+        clipToBox(polygon, half);
+        const Real radius = half.x * std::abs(glm::dot(bestNormal, axes[0])) +
+                            half.y * std::abs(glm::dot(bestNormal, axes[1])) +
+                            half.z * std::abs(glm::dot(bestNormal, axes[2]));
+        if (polygon.empty()) {
+            // Edge-edge or speculative contact: the triangle point nearest the box centre.
+            const Vec3 point = closestPointOnTriangle(centre, v[0], v[1], v[2]);
+            candidates.push_back(Candidate{bestPenetration, bestNormal, point});
+            continue;
+        }
+        for (const Vec3& local : polygon) {
+            const Vec3 world = centre + axes[0] * local.x + axes[1] * local.y + axes[2] * local.z;
+            const Real depth = glm::dot(bestNormal, world - centre) + radius;
+            candidates.push_back(Candidate{depth, bestNormal, world});
+        }
+    }
+    if (candidates.empty()) {
+        return 0;
+    }
+
+    // Keep the deepest point, then the candidates that spread the manifold
+    // furthest, so a wall contact is stable instead of four neighbouring points.
+    std::size_t deepest = 0;
+    for (std::size_t i = 1; i < candidates.size(); ++i) {
+        if (candidates[i].penetration > candidates[deepest].penetration) {
+            deepest = i;
+        }
+    }
+    const int wanted = std::min<int>(maxPoints, kMaxContactPoints);
+    std::size_t chosen[kMaxContactPoints];
+    int count = 0;
+    chosen[count++] = deepest;
+    while (count < wanted) {
+        std::size_t best = candidates.size();
+        Real bestDistance = 1e-6; // ignore points that coincide with a chosen one
+        for (std::size_t i = 0; i < candidates.size(); ++i) {
+            Real nearest = kInfinity;
+            for (int k = 0; k < count; ++k) {
+                const Vec3 d = candidates[i].point - candidates[chosen[k]].point;
+                nearest = std::min(nearest, glm::dot(d, d));
+            }
+            if (nearest > bestDistance) {
+                bestDistance = nearest;
+                best = i;
+            }
+        }
+        if (best == candidates.size()) {
+            break;
+        }
+        chosen[count++] = best;
+    }
+    for (int i = 0; i < count; ++i) {
+        out[i].normal = candidates[chosen[i]].normal;
+        out[i].penetration = candidates[chosen[i]].penetration;
+        out[i].position = candidates[chosen[i]].point;
+    }
+    return count;
+}
+
 } // namespace
 
 Aabb computeAabb(const RigidBody& body) {
@@ -793,6 +989,10 @@ Aabb computeAabb(const RigidBody& body) {
         return Aabb{field->minCorner(), field->maxCorner()};
     }
     case ShapeType::Mesh: {
+        if (body.shape.meshBvh && !body.shape.meshBvh->empty()) {
+            // Authored in world space (see Shape::triangleMeshBvh).
+            return body.shape.meshBvh->bounds();
+        }
         const TriangleMesh* mesh = body.shape.mesh.get();
         if (mesh == nullptr || mesh->vertices.empty()) {
             return Aabb{body.position, body.position};
@@ -896,10 +1096,10 @@ int collide(const RigidBody& a, const RigidBody& b, ContactPoint* out, int maxPo
         return count;
     }
     if (typeA == ShapeType::Mesh && typeB == ShapeType::Box) {
-        return boxMesh(a, b, out, maxPoints);
+        return a.shape.meshBvh ? boxMeshBvh(a, b, out, maxPoints, margin) : boxMesh(a, b, out, maxPoints);
     }
     if (typeA == ShapeType::Box && typeB == ShapeType::Mesh) {
-        const int count = boxMesh(b, a, out, maxPoints);
+        const int count = b.shape.meshBvh ? boxMeshBvh(b, a, out, maxPoints, margin) : boxMesh(b, a, out, maxPoints);
         for (int i = 0; i < count; ++i) {
             out[i].normal = -out[i].normal;
         }

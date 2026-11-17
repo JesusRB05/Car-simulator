@@ -476,6 +476,7 @@ void PhysicsWorld::stepInternal(Real dt) {
 void PhysicsWorld::buildContacts(Real dt) {
     contacts_.clear();
     contactKeys_.clear();
+    contactReports_.clear();
 
     const std::vector<ContactManifold> manifolds =
         detectCollisions(*this, 0.0, enableSpeculativeContacts ? speculativeMargin * dt : 0.0);
@@ -495,6 +496,21 @@ void PhysicsWorld::buildContacts(Real dt) {
         }
         contacts_.push_back(std::move(constraint));
         contactKeys_.push_back(key);
+        if (recordContactReports) {
+            ContactReport report;
+            report.bodyA = manifold.bodyA;
+            report.bodyB = manifold.bodyB;
+            report.count = manifold.count;
+            report.penetration = -kInfinity;
+            for (int p = 0; p < manifold.count; ++p) {
+                if (manifold.points[p].penetration > report.penetration) {
+                    report.penetration = manifold.points[p].penetration;
+                    report.point = manifold.points[p].position;
+                    report.normal = manifold.points[p].normal;
+                }
+            }
+            contactReports_.push_back(report);
+        }
     }
 }
 
@@ -505,6 +521,13 @@ void PhysicsWorld::storeContactImpulses() {
         static_cast<ContactConstraint*>(contacts_[i].get())
             ->getImpulses(cache.normal, cache.tangent1, cache.tangent2, cache.count);
         contactCache_.emplace(contactKeys_[i], cache);
+        if (recordContactReports && i < contactReports_.size()) {
+            Real total = 0.0;
+            for (int p = 0; p < cache.count; ++p) {
+                total += cache.normal[p];
+            }
+            contactReports_[i].normalImpulse = total;
+        }
     }
 }
 

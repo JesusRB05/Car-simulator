@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Car Simulator contributors
 #include "physics/RigidBody.hpp"
+#include "physics/TriangleMeshBvh.hpp"
 
 #include <algorithm>
 #include <array>
@@ -125,6 +126,16 @@ Shape Shape::triangleMesh(std::shared_ptr<const TriangleMesh> mesh) {
     Shape shape;
     shape.type = ShapeType::Mesh;
     shape.mesh = std::move(mesh);
+    return shape;
+}
+
+Shape Shape::triangleMeshBvh(std::shared_ptr<const TriangleMeshBvh> bvh) {
+    Shape shape;
+    shape.type = ShapeType::Mesh;
+    if (bvh) {
+        shape.mesh = std::shared_ptr<const TriangleMesh>(bvh, &bvh->mesh());
+    }
+    shape.meshBvh = std::move(bvh);
     return shape;
 }
 
