@@ -146,6 +146,30 @@ int TriangleMeshBvh::buildNode(std::size_t begin, std::size_t end, std::size_t d
     return self;
 }
 
+void TriangleMeshBvh::queryAabb(const Aabb& box, std::vector<std::size_t>& out) const {
+    if (!nodes_.empty()) {
+        queryNode(0, box, out);
+    }
+}
+
+void TriangleMeshBvh::queryNode(int node, const Aabb& box, std::vector<std::size_t>& out) const {
+    const Node& current = nodes_[node];
+    if (!current.bounds.overlaps(box)) {
+        return;
+    }
+    if (current.left < 0) {
+        for (std::size_t i = current.begin; i < current.end; ++i) {
+            const std::size_t triangle = order_[i];
+            if (bounds_[triangle].overlaps(box)) {
+                out.push_back(triangle);
+            }
+        }
+        return;
+    }
+    queryNode(current.left, box, out);
+    queryNode(current.right, box, out);
+}
+
 MeshRayHit TriangleMeshBvh::raycast(const Vec3& origin, const Vec3& direction, Real maxDistance) const {
     MeshRayHit result;
     if (nodes_.empty() || maxDistance < 0.0 || glm::dot(direction, direction) <= 0.0) {

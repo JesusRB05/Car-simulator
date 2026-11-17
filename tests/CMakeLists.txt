@@ -29,6 +29,7 @@ add_executable(sim_tests
     test_carvisual.cpp
     test_gltf.cpp
     test_trackmodel.cpp
+    test_barriers.cpp
     # The drive scene and the content catalogs live in the app; their
     # simulation half is render-free and tested directly.
     ${CMAKE_SOURCE_DIR}/apps/sim/src/drive/Json.cpp

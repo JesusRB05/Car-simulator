@@ -51,6 +51,13 @@ public:
     // triangle winding.
     MeshRayHit raycast(const Vec3& origin, const Vec3& direction, Real maxDistance) const;
 
+    // Appends the indices of every triangle whose bounds overlap `box`, in a
+    // fixed (tree) order so a caller's result is reproducible.
+    void queryAabb(const Aabb& box, std::vector<std::size_t>& out) const;
+
+    // Bounds of the whole mesh (zero-size at the origin when empty).
+    Aabb bounds() const { return nodes_.empty() ? Aabb{} : nodes_.front().bounds; }
+
 private:
     struct Node {
         Aabb bounds;
@@ -61,6 +68,7 @@ private:
     };
 
     int buildNode(std::size_t begin, std::size_t end, std::size_t depth);
+    void queryNode(int node, const Aabb& box, std::vector<std::size_t>& out) const;
     void raycastNode(int node, const Vec3& origin, const Vec3& direction, Real maxDistance, MeshRayHit& hit) const;
 
     TriangleMesh mesh_;
