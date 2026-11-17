@@ -50,9 +50,12 @@ AI: it follows the centreline, so it is slower than a human through the corners.
 | S / Down | Brake; hold it while stopped to engage reverse, then it is the reverse throttle |
 | A / D, Left / Right | Steer (smoothed, speed-dependent lock) |
 | Space | Handbrake (rear wheels) |
-| R | Reset the car to the start line (also resets the lap timer) |
+| R | Back to the grid: the lights count down again (3 s, car held) and the lap in progress is abandoned |
 | C | Cycle camera: chase, cockpit, orbit, side |
-| G | Toggle the debug overlay: suspension rays, contacts, tyre forces (on by default; also the *Debug draw* panel checkbox) |
+| G | Toggle the debug overlay: suspension rays, contacts, tyre forces and the telemetry window (on by default; also the *Debug draw* panel checkbox) |
+| H | Show / hide the racing HUD |
+| U | HUD units: km/h or mph |
+| F | Show / hide the G-force meter |
 | Right drag / wheel | Orbit camera yaw/pitch and distance (orbit camera only) |
 
 Holding throttle while stopped in reverse engages first gear again.
@@ -121,14 +124,48 @@ The demo car is the `VehicleSetup` defaults plus `makeDefaultVehicleSetup()`
 The autopilot test laps the circuit in about 69 s with a ~103 km/h top speed,
 and a standing 0-100 km/h launch takes roughly 10 s.
 
-## HUD and debug overlay
+## Racing HUD and lap timing
 
-The **Drive** window shows speed, gear, rpm, throttle/brake, steering angle,
-surface under the car, the driver-aid state (ABS/TCS/ESC shown as *off*, *on* or
-*active* in green when the aid is intervening, plus the throttle the traction
-and stability control let through), the lap timer (current, last, best) and a
-per-wheel table (load, slip ratio, slip angle, Fx, Fy, compression, drive
-torque, brake torque, the aids' brake-torque adjustment and surface).
+The HUD (`drive/Hud.*`) is drawn straight onto the screen, scaled to the window
+height: speed (km/h or mph) and gear, an RPM bar with shift lights (the lights
+flash on the limiter), clutch/brake/throttle bars, a steering marker, an
+optional G-force meter, the lap panel (current lap, last, best, delta against
+the best lap, three sector boxes) and a minimap of the circuit with the car dot
+(red when all four wheels are off the track). The start lights count down 3, 2, 1
+and GO; the car is held on the brakes until then.
+
+Lap timing (`drive/LapTimer.*`, a pure class tested in `tests/test_laptimer.cpp`):
+
+- The start/finish line, the sector boundaries and a checkpoint every ~150 m
+  are short gates across the road. Every fixed step the car's position is fed to
+  the timer, which interpolates the exact crossing time inside the step, so lap
+  times do not depend on the step length.
+- The grid is a few metres behind the line, so a lap is timed from the crossing
+  (standing start), the usual time-attack convention. Crossing the line with a
+  sector gate missed (a shortcut, a spin back over the line) restarts the lap
+  instead of counting it.
+- **Track limits**: when all four wheels are beyond the asphalt edge plus the
+  kerb band (at least 1 m, and 0.5 m of tolerance) the lap is invalid. An
+  invalid lap is still shown as the last lap, in red, but never becomes the best
+  lap or a best sector.
+- **Sector colours**: purple is the fastest time ever set in that sector, green
+  beats the same sector of the best lap, yellow is slower (and every sector of
+  an invalid lap). The delta is measured at every gate against the best lap's
+  split there.
+- **Persistence**: the best lap, its split times and the best time of every
+  sector are written per car and circuit to
+  `<user data>/lap_times/<car>__<track>.txt` (a small versioned text file) after
+  every valid lap and read back when the scene loads. Records for a different
+  number of gates or sectors keep the lap time and drop the splits.
+- **Sectors** come from the circuit: `[timing] sectors_m` in `track.toml` (metres
+  from the start line at which sectors 2.. begin) or, failing that, the layout's
+  `sectors_m`, or three equal sectors for a procedural circuit. See
+  `docs/schemas/track.schema.json`.
+
+The engineering telemetry window (the old *Drive* window: aid state, lap
+timer and a per-wheel table of load, slip ratio, slip angle, Fx, Fy,
+compression, drive torque, brake torque, the aids' brake-torque adjustment and
+surface) now opens with the debug overlay (`G`).
 
 The overlay draws each suspension ray (green in contact, grey in the air), the
 contact points (yellow crosses), the tyre force (orange, 1 m per 2.5 kN), the

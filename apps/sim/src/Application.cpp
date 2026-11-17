@@ -9,6 +9,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -604,6 +605,17 @@ void Application::loadScene(const std::string& name) {
                                                      car != nullptr ? SetupManager::instance().vehicleSetup(*car) : vehicle::makeDefaultVehicleSetup(),
                                                      std::move(visual), std::move(circuit));
         drive_->snapCamera();
+        {
+            // Best laps are kept per car and circuit in the user's data folder.
+            std::string key = (car != nullptr ? car->ref() : std::string("default")) + "__" +
+                              (track != nullptr ? track->ref() : std::string("default"));
+            for (char& ch : key) {
+                if (!std::isalnum(static_cast<unsigned char>(ch)) && ch != '-' && ch != '_') {
+                    ch = '_';
+                }
+            }
+            drive_->setLapRecordFile(userDataDirectory() / "lap_times" / (key + ".txt"));
+        }
         return;
     }
 
@@ -752,6 +764,15 @@ void Application::handleCameraKeys() {
             }
             if (ImGui::IsKeyPressed(ImGuiKey_G, false) && !io.KeyCtrl) {
                 ui_->debugFlags().driveForces = !ui_->debugFlags().driveForces;
+            }
+            if (ImGui::IsKeyPressed(ImGuiKey_H, false) && !io.KeyCtrl) {
+                drive_->hud().toggleVisible();
+            }
+            if (ImGui::IsKeyPressed(ImGuiKey_U, false) && !io.KeyCtrl) {
+                drive_->hud().toggleUnits();
+            }
+            if (ImGui::IsKeyPressed(ImGuiKey_F, false) && !io.KeyCtrl) {
+                drive_->hud().toggleGForce();
             }
         }
         if (!io.WantCaptureMouse) {
@@ -925,6 +946,7 @@ void Application::drawUi() {
 
     const SimUiActions actions = ui_->draw(frame, sceneCamera_);
     if (driveActive()) {
+        drive_->setDebugOverlay(ui_->debugFlags().driveForces);
         drive_->drawHud();
     }
     if (actions.quit) {

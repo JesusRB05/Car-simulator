@@ -31,9 +31,11 @@ add_executable(sim_tests
     test_trackmodel.cpp
     test_barriers.cpp
     test_setup.cpp
+    test_laptimer.cpp
     # The drive scene and the content catalogs live in the app; their
     # simulation half is render-free and tested directly.
     ${CMAKE_SOURCE_DIR}/apps/sim/src/drive/Json.cpp
+    ${CMAKE_SOURCE_DIR}/apps/sim/src/drive/LapTimer.cpp
     ${CMAKE_SOURCE_DIR}/apps/sim/src/drive/MeshLods.cpp
     ${CMAKE_SOURCE_DIR}/apps/sim/src/drive/Obstacles.cpp
     ${CMAKE_SOURCE_DIR}/apps/sim/src/drive/Track.cpp
