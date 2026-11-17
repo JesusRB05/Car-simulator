@@ -3,8 +3,11 @@
 #include "drive/TrackModel.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 
@@ -45,6 +48,29 @@ const asset::Material* materialOf(const asset::GltfAsset& asset, int index) {
 // otherwise land on the footbridge above the road.
 bool isGround(const asset::Node& node, const asset::Material* material) {
     return (material != nullptr && !material->surface.empty()) || node.hasSurface;
+}
+
+std::string lowered(std::string_view text) {
+    std::string result(text);
+    for (char& c : result) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    return result;
+}
+
+// A barrier node by naming convention (`barriers_armco`, `barrier_01`,
+// `wall_main`) or by an explicit `"barrier": true` extra.
+bool isBarrierNode(const asset::Node& node) {
+    const std::string name = lowered(node.name);
+    if (name.rfind("barrier", 0) == 0 || name.rfind("wall_", 0) == 0) {
+        return true;
+    }
+    if (node.hasExtras) {
+        std::string extras = lowered(node.extras);
+        extras.erase(std::remove(extras.begin(), extras.end(), ' '), extras.end());
+        return extras.find("\"barrier\":true") != std::string::npos;
+    }
+    return false;
 }
 
 float groundFriction(const asset::Node& node, const asset::Material* material) {
@@ -161,7 +187,16 @@ bool loadTrackModel(const vfs::VirtualFileSystem& vfs, std::string_view path, co
             }
 
             // ---- Collision ----------------------------------------------------
-            if (node.hasCollision && node.collision && isGround(node, material)) {
+            if (isBarrierNode(node) && !(node.hasCollision && !node.collision)) {
+                const auto base = static_cast<std::uint32_t>(out.barriers.vertices.size());
+                for (std::size_t i = 0; i < primitive.indices.size(); ++i) {
+                    const glm::vec3 position = worldVertices[primitive.indices[i]].position;
+                    out.barriers.vertices.push_back(physics::Vec3(static_cast<physics::Real>(position.x),
+                                                                  static_cast<physics::Real>(position.y),
+                                                                  static_cast<physics::Real>(position.z)));
+                    out.barriers.indices.push_back(base + static_cast<std::uint32_t>(i));
+                }
+            } else if (node.hasCollision && node.collision && isGround(node, material)) {
                 const float friction = groundFriction(node, material);
                 const auto base = static_cast<std::uint32_t>(out.collision.vertices.size());
                 out.collision.vertices.reserve(out.collision.vertices.size() + primitive.indices.size());

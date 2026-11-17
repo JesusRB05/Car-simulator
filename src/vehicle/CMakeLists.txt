@@ -14,6 +14,9 @@ add_library(sim_vehicle STATIC
     # Assembled vehicle model wiring every component (Phase 2, P2.13).
     include/vehicle/VehicleModel.hpp
     src/VehicleModel.cpp
+    # Per-zone collision damage from the chassis contact impulses.
+    include/vehicle/CollisionDamage.hpp
+    src/CollisionDamage.cpp
     # Pure-slip Pacejka Magic Formula tyre model (Phase 2, P2.2 core).
     include/vehicle/MagicFormulaTire.hpp
     src/MagicFormulaTire.cpp

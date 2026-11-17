@@ -8,6 +8,7 @@
 #include "physics/ForceElements.hpp"
 #include "physics/PhysicsWorld.hpp"
 #include "vehicle/Aerodynamics.hpp"
+#include "vehicle/CollisionDamage.hpp"
 #include "vehicle/Brake.hpp"
 #include "vehicle/Clutch.hpp"
 #include "vehicle/Differential.hpp"
@@ -209,6 +210,11 @@ public:
     // releases pressure). Zero when no unit is attached.
     const BrakeModulation& brakeModulation() const { return brakeModulation_; }
 
+    // Collision damage: energy per body zone from the impacts the chassis took
+    // since the last `reset()`, plus the mild steering/aero effects it causes.
+    const DamageState& damage() const { return damage_.state(); }
+    const DamageEffects& damageEffects() const { return damage_.effects(); }
+
 private:
     void buildCorners();
     void updateDriver(Real dt);
@@ -249,6 +255,8 @@ private:
     Real shiftTimer_ = 0.0;
     Real directionTimer_ = 0.0;
     BrakeModulation brakeModulation_{}; // per-wheel brake torque from the aids
+    CollisionDamage damage_;
+    std::size_t chassisIndex_ = static_cast<std::size_t>(-1); // the chassis' body index in the world
 };
 
 // A well-tuned default car (six-speed, rear-wheel drive) built from the library

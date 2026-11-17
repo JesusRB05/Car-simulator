@@ -190,4 +190,18 @@ void addObstaclesToWorld(physics::PhysicsWorld& world, const std::vector<Obstacl
     }
 }
 
+physics::RigidBody& addBarrierMeshToWorld(physics::PhysicsWorld& world,
+                                          std::shared_ptr<const physics::TriangleMeshBvh> barriers) {
+    physics::RigidBody& body = world.createBody();
+    body.name = "barriers";
+    body.setType(physics::BodyType::Static);
+    body.collisionEnabled = true;
+    body.shape = physics::Shape::triangleMeshBvh(std::move(barriers));
+    body.friction = 0.35;
+    body.restitution = 0.15;
+    body.setMass(0.0);
+    body.updateCache();
+    return body;
+}
+
 } // namespace sim::app::drive

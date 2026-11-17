@@ -182,6 +182,9 @@ DriveScene::DriveScene(rhi::Device& device, const TrackDescription& description,
     setAidsEnabled(true, true, true);
     buildMeshes(device);
     buildObstacles(device);
+    if (circuit_ && circuit_->barriers) {
+        addBarrierMeshToWorld(world_, circuit_->barriers);
+    }
     reset();
 }
 

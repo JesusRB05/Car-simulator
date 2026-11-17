@@ -61,6 +61,8 @@ VehicleModel::VehicleModel(physics::PhysicsWorld& world, const VehicleSetup& set
     engine_ = setup_.engine;
     clutch_ = setup_.clutch;
     buildCorners();
+    // The damage model reads the contact impulses the world resolves.
+    world.recordContactReports = true;
 }
 
 VehicleModel& VehicleModel::spawn(physics::PhysicsWorld& world, const VehicleSetup& setup, const IGroundQuery& ground) {
@@ -161,6 +163,7 @@ void VehicleModel::reset(const Vec3& position, Real headingRadians) {
     brake_ = 0.0;
     steerInput_ = 0.0;
     steerAngle_ = 0.0;
+    damage_.reset();
 }
 
 bool VehicleModel::step(Real deltaSeconds) {
@@ -169,7 +172,22 @@ bool VehicleModel::step(Real deltaSeconds) {
     }
     // The model owns the timeline of the world it was spawned into; the
     // application must not step that world as well.
+    if (chassisIndex_ == static_cast<std::size_t>(-1)) {
+        for (std::size_t i = 0; i < world_->bodyCount(); ++i) {
+            if (&world_->body(i) == bodyA) {
+                chassisIndex_ = i;
+                break;
+            }
+        }
+    }
+    const physics::RigidBody& body = chassis();
+    const Vec3 preVelocity = body.linearVelocity;
+    const Vec3 preAngular = body.angularVelocity;
+    const Vec3 prePosition = body.position;
     world_->step(deltaSeconds);
+    if (chassisIndex_ != static_cast<std::size_t>(-1)) {
+        damage_.accumulate(*world_, chassisIndex_, preVelocity, preAngular, prePosition, body.mass);
+    }
     return true;
 }
 
@@ -239,6 +257,9 @@ void VehicleModel::updateDriver(Real dt) {
     const Real limit =
         std::max(setup_.minSteerAngle, setup_.maxSteerAngle / (1.0 + std::abs(v) / setup_.steerSpeedScale));
     steerAngle_ = steerInput_ * limit;
+    if (damage_.effects().steerBias != 0.0) {
+        steerAngle_ += damage_.effects().steerBias; // a bent steering arm
+    }
 }
 
 void VehicleModel::updateTransmission(Real dt) {
@@ -523,8 +544,8 @@ void VehicleModel::apply() {
     const Vec3 airVelocityBody =
         physics::rotateVector(physics::quaternionConjugate(body.orientation), -body.linearVelocity);
     const AeroLoads aero =
-        computeAerodynamicLoads(airVelocityBody, setup.airDensity, setup.dragCoefficient, setup.liftCoefficient,
-                                setup.frontalArea, setup.centreOfPressure, Vec3(0.0));
+        computeAerodynamicLoads(airVelocityBody, setup.airDensity, setup.dragCoefficient * damage_.effects().dragScale,
+                                setup.liftCoefficient * damage_.effects().downforceScale, setup.frontalArea, setup.centreOfPressure, Vec3(0.0));
     const Vec3 aeroForceWorld = physics::rotateVector(body.orientation, aero.force);
     body.applyForceAtWorldPoint(aeroForceWorld, body.localToWorldPoint(setup.centreOfPressure));
 }
