@@ -13,6 +13,7 @@
 #include "core/Version.hpp"
 #include "input/WheelManager.hpp"
 #include "session/CarCatalog.hpp"
+#include "session/SetupUI.hpp"
 #include "session/TrackCatalog.hpp"
 #include "ui/Theme.hpp"
 
@@ -451,6 +452,7 @@ void SessionUI::drawCarSelect(SessionState& state) {
     if (selected != nullptr) {
         drawCarSpecs(*selected);
         drawSkinPicker(state, *selected);
+        drawSetupPanel(*selected);
     } else {
         ImGui::TextDisabled("No cars installed.");
     }

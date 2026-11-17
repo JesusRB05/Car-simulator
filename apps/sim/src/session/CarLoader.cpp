@@ -113,6 +113,8 @@ std::optional<CarSpec> parseCarSpecImpl(const toml::table& root, std::string_vie
     setup.rearSpring = frontSpring; // the rear damper and bump stop mirror the front
     if (const toml::table* suspension = root["suspension"].as_table()) {
         content::readNumber(*suspension, "spring_stiffness_rear", 1.0e3, 5.0e5, setup.rearSpring.stiffness, context);
+        content::readNumber(*suspension, "anti_roll_front", 0.0, 5.0e5, setup.antiRollFront, context);
+        content::readNumber(*suspension, "anti_roll_rear", 0.0, 5.0e5, setup.antiRollRear, context);
     }
 
     // --- Wheels and tyres --------------------------------------------------
@@ -224,6 +226,16 @@ std::optional<CarSpec> parseCarSpecImpl(const toml::table& root, std::string_vie
     readColor(root, car.bodyColor, context);
 
     if (!context.ok()) {
+        return std::nullopt;
+    }
+
+    // The tunable parameters and their limits (optional `[setup.*]` tables).
+    std::vector<std::string> setupErrors;
+    car.setupParams = makeSetupParams(setup, root, sourcePath, setupErrors);
+    if (!setupErrors.empty()) {
+        for (std::string& message : setupErrors) {
+            context.errors.push_back(std::move(message));
+        }
         return std::nullopt;
     }
 
