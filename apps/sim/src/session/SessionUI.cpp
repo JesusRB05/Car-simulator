@@ -11,6 +11,7 @@
 
 #include "input/WheelManager.hpp"
 #include "session/CarCatalog.hpp"
+#include "session/SetupUI.hpp"
 #include "session/TrackCatalog.hpp"
 
 namespace sim::app {
@@ -314,6 +315,7 @@ void SessionUI::drawCarSelect(SessionState& state, Action& action) {
     if (car != nullptr) {
         drawCarSpecs(*car);
         drawSkinPicker(state, *car);
+        drawSetupPanel(*car);
     }
 
     ImGui::SetCursorPosY(ImGui::GetWindowHeight() - 44.0f);
