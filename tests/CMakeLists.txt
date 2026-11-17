@@ -32,8 +32,10 @@ add_executable(sim_tests
     test_barriers.cpp
     test_setup.cpp
     test_laptimer.cpp
+    test_audio.cpp
     # The drive scene and the content catalogs live in the app; their
     # simulation half is render-free and tested directly.
+    ${CMAKE_SOURCE_DIR}/apps/sim/src/drive/CarAudio.cpp
     ${CMAKE_SOURCE_DIR}/apps/sim/src/drive/Json.cpp
     ${CMAKE_SOURCE_DIR}/apps/sim/src/drive/LapTimer.cpp
     ${CMAKE_SOURCE_DIR}/apps/sim/src/drive/MeshLods.cpp
@@ -61,6 +63,7 @@ target_link_libraries(sim_tests
     PRIVATE
         sim::core
         sim::asset
+        sim::audio
         sim::input
         sim::modding
         sim::physics

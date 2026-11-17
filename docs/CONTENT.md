@@ -153,6 +153,21 @@ The centreline is a closed centripetal Catmull-Rom spline through the control
 points; `content/base/tracks/sunset_circuit/track.toml` reproduces
 `drive::defaultTrackDescription()` exactly.
 
+## Audio
+
+The drive scene has **no audio assets at all**: every vehicle sound (engine
+harmonics, intake and mechanical noise, turbo whistle and blow-off, tyre
+squeal, rolling / grass / kerb rumble, wind, brake and ABS chatter, impact
+thump) is synthesised in code by `audio::VehicleSynth`
+(`src/audio/src/VehicleSound.cpp`) from oscillators and filtered noise. No
+samples, recordings or third-party sound libraries are used, so there is nothing
+to attribute. Any sample added later must be original or CC0 and be listed here
+with its source and licence.
+
+Volume lives in the settings file: `audio.master_volume` and
+`audio.sfx_volume` (both `[0, 1]`), and `audio.enabled = false` skips opening
+the device.
+
 ## Content license
 
 Everything in `content/base` is distributed under **Creative Commons
