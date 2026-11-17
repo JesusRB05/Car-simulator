@@ -137,3 +137,22 @@ Details in `docs/DRIVE.md`.
 
 Mouse input over a panel goes to ImGui, never to the camera. The orbit camera
 is right-handed with `+Y` up; yaw 0 and pitch 0 look down `-Z`.
+
+## Game front end (menus, settings, pause)
+
+The pre-session flow is a game-style front end drawn by `apps/sim/src/session/SessionUI.cpp`
+over the 3D garage backdrop, themed in `apps/sim/src/ui/Theme.cpp` (dark, orange accent,
+rounded widgets, UI font loaded from the system with a bundled fallback).
+
+- **Main menu**: Drive, Car, Track, Settings, Controls, Quit. Drive starts the session with
+  the remembered selection (the wheel wizard runs first on a first launch with a device).
+- **Car / Track**: card strips with spec bars (power, torque, weight, power-to-weight,
+  gearbox), liveries and minimaps; Back/Next; the last selection is persisted.
+- **Settings** (`ui/GameSettings.*`): fullscreen, window size, vsync, graphics quality,
+  master volume, speed unit, driver aids. Persisted as `video.*`, `render.vsync`,
+  `graphics.quality`, `audio.master_volume`, `ui.speed_unit`. Quality and volume are stored
+  only; nothing reads them yet. HUD code should format speed with `speedInUnit()`.
+- **Pause**: Esc (or gamepad Start) while driving opens Resume, Restart, Settings, Controls
+  and Main menu; the simulation is not stepped while paused.
+- **Navigation**: mouse, arrow keys + Enter + Esc, or gamepad D-pad + A/B. ImGui navigation
+  is enabled only in menus and the pause screen, never while driving.

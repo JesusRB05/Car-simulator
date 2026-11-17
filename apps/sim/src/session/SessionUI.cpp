@@ -97,7 +97,7 @@ void drawMinimapAt(const TrackSpec& track, ImVec2 origin, ImVec2 size, bool back
 }
 
 // Opens a full-display transparent window the screens lay themselves out in.
-bool beginScreen(const char* name) {
+bool beginScreen(const char* name, bool onTop = false) {
     const ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
     ImGui::SetNextWindowSize(io.DisplaySize);
@@ -106,7 +106,8 @@ bool beginScreen(const char* name) {
     const bool open = ImGui::Begin(name, nullptr,
                                    ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                                        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground |
-                                       ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollWithMouse);
+                                       (onTop ? 0 : ImGuiWindowFlags_NoBringToFrontOnFocus) |
+                                       ImGuiWindowFlags_NoScrollWithMouse);
     ImGui::PopStyleVar(2);
     return open;
 }
@@ -279,7 +280,7 @@ void SessionUI::drawMainMenu(SessionState& state, bool haveWheel, Action& action
     beginScreen("##main_menu");
 
     // Title block.
-    ImGui::SetCursorPos(ImVec2(72.0f, io.DisplaySize.y * 0.12f));
+    ImGui::SetCursorPos(ImVec2(72.0f, io.DisplaySize.y * 0.06f));
     ImGui::PushFont(nullptr, 68.0f);
     ImGui::TextUnformatted("CAR");
     ImGui::PopFont();
@@ -298,7 +299,8 @@ void SessionUI::drawMainMenu(SessionState& state, bool haveWheel, Action& action
     }
     ImGui::Dummy(ImVec2(0.0f, 22.0f));
 
-    const ImVec2 size(380.0f, 58.0f);
+    const float buttonH = std::clamp((io.DisplaySize.y - ImGui::GetCursorPosY() - 70.0f) / 6.0f - 10.0f, 38.0f, 58.0f);
+    const ImVec2 size(380.0f, buttonH);
     const auto place = [&](const char* label, bool primary) {
         ImGui::SetCursorPosX(72.0f);
         return ui::menuButton(label, size, primary);
@@ -404,8 +406,9 @@ void SessionUI::drawCarSpecs(const CarSpec& car) {
     }
 
     ImGui::PushFont(nullptr, 30.0f);
-    ImGui::TextUnformatted(carName(car).c_str());
+    ImGui::TextUnformatted(car.model.c_str());
     ImGui::PopFont();
+    ImGui::TextDisabled("%s", car.manufacturer.c_str());
     ImGui::TextColored(ui::kAccent, "%s  /  %s", car.category.c_str(), drivetrainHeadline(car));
     ImGui::Spacing();
     ImGui::PushStyleColor(ImGuiCol_Text, ui::kTextDim);
@@ -435,11 +438,11 @@ void SessionUI::drawCarSelect(SessionState& state) {
     const float W = io.DisplaySize.x;
     const float H = io.DisplaySize.y;
 
-    ui::sideGradient(0.0f, 0.0f);
+    ui::dimBackground(0.35f);
     beginScreen("##car_select");
     screenTitle("SELECT CAR", "STEP 1 OF 2");
 
-    const float stripH = 178.0f;
+    const float stripH = 140.0f;
     const float stripY = H - 92.0f - 24.0f - stripH;
     const float panelW = 440.0f;
     const CarSpec* selected = cars.find(state.selection.carId);
@@ -471,12 +474,12 @@ void SessionUI::drawCarSelect(SessionState& state) {
                             ImGui::GetColorU32(ImVec4(car.bodyColor.x, car.bodyColor.y, car.bodyColor.z, 1.0f)), 3.0f);
         drawText(ImVec2(a.x + 34.0f, a.y + 12.0f), ImGui::GetFontSize() * 0.9f, IM_COL32(150, 156, 168, 255),
                  car.manufacturer.c_str());
-        drawText(ImVec2(a.x + 34.0f, a.y + 36.0f), 28.0f, IM_COL32(240, 242, 246, 255), car.model.c_str());
-        drawText(ImVec2(a.x + 16.0f, a.y + 90.0f), ImGui::GetFontSize() * 0.9f, IM_COL32(250, 107, 26, 255),
+        drawText(ImVec2(a.x + 34.0f, a.y + 34.0f), 26.0f, IM_COL32(240, 242, 246, 255), car.model.c_str());
+        drawText(ImVec2(a.x + 16.0f, a.y + 74.0f), ImGui::GetFontSize() * 0.9f, IM_COL32(250, 107, 26, 255),
                  car.category.c_str());
         char line[64];
         std::snprintf(line, sizeof(line), "%.0f kW   %.0f kg", car.peakPowerKw, car.massKg);
-        drawText(ImVec2(a.x + 16.0f, b.y - 36.0f), ImGui::GetFontSize() * 0.9f, IM_COL32(190, 195, 205, 255), line);
+        drawText(ImVec2(a.x + 16.0f, b.y - 30.0f), ImGui::GetFontSize() * 0.9f, IM_COL32(190, 195, 205, 255), line);
         if (isSelected && focusPending_) {
             ImGui::SetKeyboardFocusHere(-1);
             ImGui::SetScrollHereX(0.5f);
@@ -503,12 +506,11 @@ void SessionUI::drawTrackSelect(SessionState& state) {
     const float W = io.DisplaySize.x;
     const float H = io.DisplaySize.y;
 
-    ui::sideGradient(0.0f, 0.0f);
     ui::dimBackground(0.55f);
     beginScreen("##track_select");
     screenTitle("SELECT TRACK", "STEP 2 OF 2");
 
-    const float stripH = 178.0f;
+    const float stripH = 140.0f;
     const float stripY = H - 92.0f - 24.0f - stripH;
     const TrackSpec* selected = tracks.find(state.selection.trackId);
 
@@ -610,11 +612,11 @@ void SessionUI::drawTrackSelect(SessionState& state) {
             }
         }
         const ImVec2 a = ImGui::GetItemRectMin();
-        drawMinimapAt(track, ImVec2(a.x + 12.0f, a.y + 12.0f), ImVec2(226.0f, 100.0f), false);
-        drawText(ImVec2(a.x + 16.0f, a.y + 118.0f), 22.0f, IM_COL32(240, 242, 246, 255), track.name.c_str());
+        drawMinimapAt(track, ImVec2(a.x + 12.0f, a.y + 12.0f), ImVec2(226.0f, 70.0f), false);
+        drawText(ImVec2(a.x + 16.0f, a.y + 84.0f), 20.0f, IM_COL32(240, 242, 246, 255), track.name.c_str());
         char line[48];
         std::snprintf(line, sizeof(line), "%.0f m", track.lengthMeters);
-        drawText(ImVec2(a.x + 16.0f, a.y + 144.0f), ImGui::GetFontSize() * 0.9f, IM_COL32(190, 195, 205, 255), line);
+        drawText(ImVec2(a.x + 16.0f, a.y + 108.0f), ImGui::GetFontSize() * 0.9f, IM_COL32(190, 195, 205, 255), line);
         if (isSelected && focusPending_) {
             ImGui::SetKeyboardFocusHere(-1);
             ImGui::SetScrollHereX(0.5f);
@@ -643,7 +645,6 @@ void SessionUI::drawSummary(SessionState& state, bool haveWheel, Action& action)
     const Choice& timeOfDay = choiceById(kTimeOfDay, state.selection.timeOfDayId);
     const ImGuiIO& io = ImGui::GetIO();
 
-    ui::sideGradient(0.0f, 0.0f);
     beginScreen("##summary");
     screenTitle("READY TO DRIVE", nullptr);
 
@@ -801,7 +802,6 @@ void SessionUI::drawControlsPanel(bool haveWheel) {
 
 void SessionUI::drawSettingsScreen(SessionState& state) {
     const ImGuiIO& io = ImGui::GetIO();
-    ui::sideGradient(0.0f, 0.0f);
     ui::dimBackground(0.6f);
     beginScreen("##settings");
     screenTitle("SETTINGS", nullptr);
@@ -818,7 +818,6 @@ void SessionUI::drawSettingsScreen(SessionState& state) {
 
 void SessionUI::drawControlsScreen(SessionState& state, bool haveWheel) {
     const ImGuiIO& io = ImGui::GetIO();
-    ui::sideGradient(0.0f, 0.0f);
     ui::dimBackground(0.6f);
     beginScreen("##controls");
     screenTitle("CONTROLS", nullptr);
@@ -836,7 +835,11 @@ void SessionUI::drawControlsScreen(SessionState& state, bool haveWheel) {
 void SessionUI::drawPause(SessionState& state, bool haveWheel, Action& action) {
     const ImGuiIO& io = ImGui::GetIO();
     ui::dimBackground(0.62f);
-    beginScreen("##pause");
+    // Above the developer panels, and modal: they must not take clicks.
+    if (focusPending_) {
+        ImGui::SetNextWindowFocus();
+    }
+    beginScreen("##pause", true);
 
     if (ui::backPressed()) {
         if (pauseView_ == PauseView::Menu) {
