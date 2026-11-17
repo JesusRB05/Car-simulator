@@ -94,15 +94,16 @@ Texture::Texture(rhi::Device& device, std::uint32_t width, std::uint32_t height,
     // A single host-visible staging buffer holds every level; a one-shot command
     // list copies them in place and hands the image to the shader in the
     // read-only layout.
-    rhi::Buffer staging(device, pixels.data(), pixels.size(), rhi::BufferUsage::TransferSrc, rhi::MemoryUsage::CpuToGpu);
+    rhi::Buffer staging(device, pixels.data(), pixels.size(), rhi::BufferUsage::TransferSrc,
+                        rhi::MemoryUsage::CpuToGpu);
     rhi::CommandList commandList(device);
     commandList.begin();
     commandList.transitionImage(image_->handle(), rhi::ImageLayout::Undefined, rhi::ImageLayout::TransferDst,
                                 VK_IMAGE_ASPECT_COLOR_BIT, static_cast<std::uint32_t>(levels.size()));
     VkDeviceSize offset = 0;
     for (std::size_t level = 0; level < levels.size(); ++level) {
-        commandList.copyBufferToImage(staging.handle(), image_->handle(), levels[level], static_cast<std::uint32_t>(level),
-                                      offset);
+        commandList.copyBufferToImage(staging.handle(), image_->handle(), levels[level],
+                                      static_cast<std::uint32_t>(level), offset);
         offset += static_cast<VkDeviceSize>(levels[level].width) * levels[level].height * 4u;
     }
     commandList.transitionImage(image_->handle(), rhi::ImageLayout::TransferDst, rhi::ImageLayout::ShaderReadOnly,

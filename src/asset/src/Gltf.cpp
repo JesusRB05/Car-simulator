@@ -577,7 +577,7 @@ void generateTangents(const std::vector<std::uint32_t>& indices, std::vector<Ver
 }
 
 std::optional<Image> loadImage(const vfs::VirtualFileSystem& vfs, std::string_view virtualPath, bool srgb,
-                              std::uint64_t maxPixels) {
+                               std::uint64_t maxPixels) {
     const std::optional<std::vector<std::uint8_t>> bytes = vfs.readBinary(std::string(virtualPath));
     if (!bytes || bytes->empty()) {
         return std::nullopt;
@@ -585,7 +585,8 @@ std::optional<Image> loadImage(const vfs::VirtualFileSystem& vfs, std::string_vi
     int width = 0;
     int height = 0;
     int channels = 0;
-    stbi_uc* pixels = stbi_load_from_memory(bytes->data(), static_cast<int>(bytes->size()), &width, &height, &channels, 4);
+    stbi_uc* pixels =
+        stbi_load_from_memory(bytes->data(), static_cast<int>(bytes->size()), &width, &height, &channels, 4);
     if (pixels == nullptr) {
         return std::nullopt;
     }
