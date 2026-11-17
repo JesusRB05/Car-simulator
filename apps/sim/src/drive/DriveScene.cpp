@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "Scenes.hpp"
+#include "drive/CarAudio.hpp"
 #include "drive/LapTimer.hpp"
 #include "physics/Math.hpp"
 #include "render/DebugDraw.hpp"
@@ -280,6 +281,19 @@ void DriveScene::advance(double wallDelta) {
         car_->step(dt);
         updateLapTimer();
         remainder_ -= dt;
+    }
+    if (carAudio_) {
+        carAudio_->update(*car_, aids_, lastSurface_, wallDelta);
+    }
+}
+
+void DriveScene::setAudio(audio::AudioEngine* engine) {
+    carAudio_ = engine != nullptr ? std::make_unique<CarAudio>(engine, car_->setup()) : nullptr;
+}
+
+void DriveScene::notifyImpact(float intensity) {
+    if (carAudio_) {
+        carAudio_->triggerImpact(intensity);
     }
 }
 

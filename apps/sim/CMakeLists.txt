@@ -12,6 +12,7 @@ add_executable(sim
     src/PhysicsScenes.cpp
     src/Scenes.cpp
     src/SimUi.cpp
+    src/drive/CarAudio.cpp
     src/drive/DriveScene.cpp
     src/drive/Hud.cpp
     src/drive/LapTimer.cpp

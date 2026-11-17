@@ -25,6 +25,10 @@ namespace sim::rhi {
 class Device;
 } // namespace sim::rhi
 
+namespace sim::audio {
+class AudioEngine;
+} // namespace sim::audio
+
 namespace sim::render {
 class DebugDraw;
 class Mesh;
@@ -39,6 +43,8 @@ namespace sim::app::drive {
 
 // Name of the drivable scene (`sim --scene drive`).
 inline constexpr const char* kDriveSceneName = "drive";
+class CarAudio;
+
 inline bool isDriveScene(const std::string& name) {
     return name == kDriveSceneName;
 }
@@ -147,6 +153,12 @@ public:
     void setAidsEnabled(bool abs, bool tcs, bool esc);
     const vehicle::ElectronicControlUnit& aids() const { return aids_; }
 
+    // Vehicle audio (engine, tyres, wind, impacts). Null or a device-less engine
+    // leaves the scene silent. `volume` hooks live in the engine (master / SFX).
+    void setAudio(audio::AudioEngine* engine);
+    // Collision thump, intensity in [0, 1]; a no-op while the scene is silent.
+    void notifyImpact(float intensity);
+
     const vehicle::VehicleModel& car() const { return *car_; }
     const Track& track() const { return track_; }
     double simTime() const { return world_.time(); }
@@ -200,6 +212,7 @@ private:
     double remainder_ = 0.0;
     std::vector<Obstacle> obstacles_;
     std::vector<ObstacleBatch> obstacleBatches_;
+    std::unique_ptr<CarAudio> carAudio_; // reads the car, never writes to it
 
     std::shared_ptr<render::Mesh> cube_;
     std::shared_ptr<render::Mesh> cylinder_;
