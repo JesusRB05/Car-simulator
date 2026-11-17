@@ -43,6 +43,8 @@
       "properties": {
         "spring_stiffness_front": { "type": "number", "exclusiveMinimum": 0 },
         "spring_stiffness_rear": { "type": "number", "exclusiveMinimum": 0 },
+        "anti_roll_front": { "type": "number", "minimum": 0 },
+        "anti_roll_rear": { "type": "number", "minimum": 0 },
         "damper_bump": { "type": "number" },
         "damper_rebound": { "type": "number" },
         "bump_stop_length": { "type": "number" },
@@ -128,6 +130,11 @@
         "air_density": { "type": "number", "exclusiveMinimum": 0 }
       },
       "additionalProperties": false
+    },
+    "setup": {
+      "type": "object",
+      "description": "Garage tuning limits: setup.<group>.<name> = { min, max, step, default } in SI units.",
+      "additionalProperties": { "type": "object", "additionalProperties": { "type": "object", "properties": { "min": {"type":"number"}, "max": {"type":"number"}, "step": {"type":"number","exclusiveMinimum":0}, "default": {"type":"number"} }, "additionalProperties": false } }
     },
     "slots": {
       "type": "object",

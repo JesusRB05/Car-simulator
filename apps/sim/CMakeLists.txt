@@ -23,12 +23,18 @@ add_executable(sim
     src/drive/TrackModel.cpp
     src/drive/TrackVisual.cpp
     src/session/CarCatalog.cpp
+    src/session/CarSetup.cpp
+    src/session/CarSetup.cpp
     src/session/CarLoader.cpp
     src/session/CarRig.cpp
     src/session/CarVisual.cpp
     src/session/ControlSetupWizard.cpp
     src/session/GarageScene.cpp
     src/session/SessionState.cpp
+    src/session/SetupManager.cpp
+    src/session/SetupUI.cpp
+    src/session/SetupManager.cpp
+    src/session/SetupUI.cpp
     src/session/SessionUI.cpp
     src/session/TrackCatalog.cpp
     src/session/TrackLoader.cpp

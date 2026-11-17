@@ -8,6 +8,7 @@
 
 #include <glm/glm.hpp>
 
+#include "session/CarSetup.hpp"
 #include "session/ContentOwner.hpp"
 #include "vehicle/VehicleModel.hpp"
 
@@ -66,6 +67,10 @@ struct CarSpec {
 
     // The physics setup actually used when the car is spawned.
     vehicle::VehicleSetup setup{};
+
+    // What the player may tune on this car and within which limits (see
+    // CarSetup.hpp); the defaults are the values of `setup`.
+    std::vector<SetupParam> setupParams;
 
     // Visual identity for the garage preview and cards.
     glm::vec4 bodyColor{0.10f, 0.35f, 0.80f, 1.0f};
