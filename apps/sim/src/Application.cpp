@@ -19,7 +19,6 @@
 
 #include "ImGuiLayer.hpp"
 #include "Paths.hpp"
-#include "session/SetupManager.hpp"
 #include "PhysicsScenes.hpp"
 #include "Scenes.hpp"
 #include "SimUi.hpp"
@@ -34,6 +33,7 @@
 #include "session/CarVisual.hpp"
 #include "session/GarageScene.hpp"
 #include "session/SessionUI.hpp"
+#include "session/SetupManager.hpp"
 #include "session/TrackCatalog.hpp"
 
 namespace sim::app {
@@ -187,8 +187,11 @@ bool Application::initialise() {
             core::Log::get("app")->error("no car descriptor loaded; falling back to the library default setup");
         }
     }
-    vehicle_ = &vehicle::VehicleModel::spawn(
-        world_, selectedCar != nullptr ? SetupManager::instance().vehicleSetup(*selectedCar) : vehicle::makeDefaultVehicleSetup(), vehicleGround_);
+    vehicle_ =
+        &vehicle::VehicleModel::spawn(world_,
+                                      selectedCar != nullptr ? SetupManager::instance().vehicleSetup(*selectedCar)
+                                                             : vehicle::makeDefaultVehicleSetup(),
+                                      vehicleGround_);
     // The car's driver aids: attach the unit and honour the persisted mask.
     vehicle_->setElectronics(&electronics_);
     for (std::size_t i = 0; i < wheelOffsets_.size() && i < vehicle_->corners().size(); ++i) {
@@ -608,7 +611,8 @@ void Application::loadScene(const std::string& name) {
             }
         }
         drive_ = std::make_unique<drive::DriveScene>(*device_, track != nullptr ? track->track : kReferenceTrack,
-                                                     car != nullptr ? SetupManager::instance().vehicleSetup(*car) : vehicle::makeDefaultVehicleSetup(),
+                                                     car != nullptr ? SetupManager::instance().vehicleSetup(*car)
+                                                                    : vehicle::makeDefaultVehicleSetup(),
                                                      std::move(visual), std::move(circuit));
         drive_->snapCamera();
         {
@@ -1106,9 +1110,8 @@ void Application::applyVideoSettings() {
         if (!settingsApplied_ || wanted.fullscreen != appliedSettings_.fullscreen) {
             SDL_SetWindowFullscreen(handle, wanted.fullscreen);
         }
-        if (!wanted.fullscreen &&
-            (!settingsApplied_ || wanted.windowWidth != appliedSettings_.windowWidth ||
-             wanted.windowHeight != appliedSettings_.windowHeight)) {
+        if (!wanted.fullscreen && (!settingsApplied_ || wanted.windowWidth != appliedSettings_.windowWidth ||
+                                   wanted.windowHeight != appliedSettings_.windowHeight)) {
             SDL_SetWindowSize(handle, wanted.windowWidth, wanted.windowHeight);
             SDL_SetWindowPosition(handle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
         }

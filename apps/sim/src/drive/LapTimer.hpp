@@ -41,7 +41,7 @@ enum class SectorRating {
 // What is persisted per car + track: the best lap with the time at every gate,
 // and the best time of every sector (which may come from different laps).
 struct LapRecords {
-    double bestLap = 0.0;             // 0 = none
+    double bestLap = 0.0;              // 0 = none
     std::vector<double> bestLapSplits; // elapsed time at each gate of that lap
     std::vector<double> bestSectors;   // 0 = none, one per sector
 

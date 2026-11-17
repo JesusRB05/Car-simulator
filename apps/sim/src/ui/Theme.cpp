@@ -147,8 +147,10 @@ void specBar(const char* label, float value01, const char* text) {
 }
 
 bool cardButton(const char* id, ImVec2 size, bool selected, bool* focused) {
-    ImGui::PushStyleColor(ImGuiCol_Button, selected ? withAlpha(kAccentDim, 0.55f) : ImVec4(0.10f, 0.11f, 0.14f, 0.92f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, selected ? withAlpha(kAccent, 0.45f) : ImVec4(0.18f, 0.19f, 0.23f, 0.95f));
+    ImGui::PushStyleColor(ImGuiCol_Button,
+                          selected ? withAlpha(kAccentDim, 0.55f) : ImVec4(0.10f, 0.11f, 0.14f, 0.92f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered,
+                          selected ? withAlpha(kAccent, 0.45f) : ImVec4(0.18f, 0.19f, 0.23f, 0.95f));
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, withAlpha(kAccent, 0.6f));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 10.0f);
     bool pressed = ImGui::Button(id, size);
@@ -160,8 +162,8 @@ bool cardButton(const char* id, ImVec2 size, bool selected, bool* focused) {
         *focused = isFocused;
     }
     if (selected || isFocused) {
-        ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), ImGui::GetColorU32(kAccent),
-                                            10.0f, 0, selected ? 3.0f : 2.0f);
+        ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                            ImGui::GetColorU32(kAccent), 10.0f, 0, selected ? 3.0f : 2.0f);
     }
     return pressed;
 }
@@ -176,9 +178,8 @@ void sideGradient(float widthFraction, float alpha) {
     const ImGuiIO& io = ImGui::GetIO();
     const ImU32 dark = ImGui::GetColorU32(ImVec4(0.02f, 0.025f, 0.035f, alpha));
     const ImU32 clear = ImGui::GetColorU32(ImVec4(0.02f, 0.025f, 0.035f, 0.0f));
-    ImGui::GetBackgroundDrawList()->AddRectFilledMultiColor(ImVec2(0.0f, 0.0f),
-                                                            ImVec2(io.DisplaySize.x * widthFraction, io.DisplaySize.y),
-                                                            dark, clear, clear, dark);
+    ImGui::GetBackgroundDrawList()->AddRectFilledMultiColor(
+        ImVec2(0.0f, 0.0f), ImVec2(io.DisplaySize.x * widthFraction, io.DisplaySize.y), dark, clear, clear, dark);
 }
 
 bool backPressed() {

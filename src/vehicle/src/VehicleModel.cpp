@@ -56,7 +56,11 @@ Real wrapSpin(Real angle) {
 } // namespace
 
 VehicleModel::VehicleModel(physics::PhysicsWorld& world, const VehicleSetup& setup, const IGroundQuery& ground)
-    : world_(&world), ground_(&ground), dt_(world.fixedStep), setup_(setup), tyre_(setup.tyre),
+    : world_(&world),
+      ground_(&ground),
+      dt_(world.fixedStep),
+      setup_(setup),
+      tyre_(setup.tyre),
       tyreRear_(setup.separateRearTyre ? setup.tyreRear : setup.tyre) {
     name = "vehicle";
     tyre_.setCombinedSlipModel(setup_.combinedSlip);
@@ -554,7 +558,8 @@ void VehicleModel::apply() {
         }
 
         const MagicFormulaTire& tyreModel = corner.front ? tyre_ : tyreRear_;
-        const WheelSpinResult spin = stepWheelSpin(spinCoefficients, tyreModel, context, spinInput, dt, corner.spinWheel);
+        const WheelSpinResult spin =
+            stepWheelSpin(spinCoefficients, tyreModel, context, spinInput, dt, corner.spinWheel);
         corner.spinAngle = wrapSpin(corner.spinAngle + corner.spinWheel.spin * dt);
 
         TireState state = context;
@@ -574,9 +579,9 @@ void VehicleModel::apply() {
     // --- 5. Aerodynamics ---------------------------------------------------
     const Vec3 airVelocityBody =
         physics::rotateVector(physics::quaternionConjugate(body.orientation), -body.linearVelocity);
-    const AeroLoads aero =
-        computeAerodynamicLoads(airVelocityBody, setup.airDensity, setup.dragCoefficient * damage_.effects().dragScale,
-                                setup.liftCoefficient * damage_.effects().downforceScale, setup.frontalArea, setup.centreOfPressure, Vec3(0.0));
+    const AeroLoads aero = computeAerodynamicLoads(
+        airVelocityBody, setup.airDensity, setup.dragCoefficient * damage_.effects().dragScale,
+        setup.liftCoefficient * damage_.effects().downforceScale, setup.frontalArea, setup.centreOfPressure, Vec3(0.0));
     const Vec3 aeroForceWorld = physics::rotateVector(body.orientation, aero.force);
     body.applyForceAtWorldPoint(aeroForceWorld, body.localToWorldPoint(setup.centreOfPressure));
 }

@@ -770,7 +770,6 @@ int boxMesh(const RigidBody& meshBody, const RigidBody& box, ContactPoint* out, 
     return count;
 }
 
-
 // Clips the polygon `poly` (box-local coordinates) to the box [-h, h] with
 // Sutherland-Hodgman, one slab at a time.
 void clipToBox(std::vector<Vec3>& poly, const Vec3& h) {
@@ -869,8 +868,7 @@ int boxMeshBvh(const RigidBody& meshBody, const RigidBody& box, ContactPoint* ou
         for (int a = 0; a < axisCount; ++a) {
             const Vec3& axis = testAxes[a];
             const Real radius = half.x * std::abs(glm::dot(axis, axes[0])) +
-                                half.y * std::abs(glm::dot(axis, axes[1])) +
-                                half.z * std::abs(glm::dot(axis, axes[2]));
+                                half.y * std::abs(glm::dot(axis, axes[1])) + half.z * std::abs(glm::dot(axis, axes[2]));
             const Real boxCentre = glm::dot(axis, centre);
             Real low = kInfinity;
             Real high = -kInfinity;

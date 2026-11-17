@@ -31,9 +31,8 @@ void CollisionDamage::reset() {
     effects_ = DamageEffects{};
 }
 
-void CollisionDamage::accumulate(const physics::PhysicsWorld& world, std::size_t chassisIndex,
-                                 const Vec3& preVelocity, const Vec3& preAngular, const Vec3& prePosition,
-                                 Real mass) {
+void CollisionDamage::accumulate(const physics::PhysicsWorld& world, std::size_t chassisIndex, const Vec3& preVelocity,
+                                 const Vec3& preAngular, const Vec3& prePosition, Real mass) {
     const std::vector<physics::ContactReport>& reports = world.contactReports();
     if (reports.empty() || mass <= 0.0) {
         return;

@@ -92,8 +92,7 @@ TEST_CASE("setup: more rear wing puts more downforce on the rear axle") {
     const CarSpec car = loadGt3();
     const SetupParam& wing = paramOf(car, "aero.rear_wing_angle");
     const vehicle::VehicleSetup low = applyCarSetup(car.setup, car.setupParams, with(car, wing.key.c_str(), wing.min));
-    const vehicle::VehicleSetup high =
-        applyCarSetup(car.setup, car.setupParams, with(car, wing.key.c_str(), wing.max));
+    const vehicle::VehicleSetup high = applyCarSetup(car.setup, car.setupParams, with(car, wing.key.c_str(), wing.max));
 
     CHECK(high.liftCoefficient > low.liftCoefficient);
     CHECK(high.dragCoefficient > low.dragCoefficient);
@@ -167,7 +166,8 @@ TEST_CASE("setup: tyre pressure changes the carcass stiffness and the grip") {
 TEST_CASE("setup: fuel adds mass, springs and ride height reach the vehicle") {
     const CarSpec car = loadGt3();
     const SetupParam& fuel = paramOf(car, "chassis.fuel_load");
-    const vehicle::VehicleSetup heavy = applyCarSetup(car.setup, car.setupParams, with(car, fuel.key.c_str(), fuel.max));
+    const vehicle::VehicleSetup heavy =
+        applyCarSetup(car.setup, car.setupParams, with(car, fuel.key.c_str(), fuel.max));
     CHECK(heavy.mass > car.setup.mass);
     CHECK(heavy.principalInertia.y > car.setup.principalInertia.y);
 
@@ -178,8 +178,7 @@ TEST_CASE("setup: fuel adds mass, springs and ride height reach the vehicle") {
     CHECK(computeSetupReadout(stiff).rollStiffnessFront > computeSetupReadout(car.setup).rollStiffnessFront);
 
     const SetupParam& ride = paramOf(car, "suspension.ride_height_offset");
-    const vehicle::VehicleSetup tall =
-        applyCarSetup(car.setup, car.setupParams, with(car, ride.key.c_str(), ride.max));
+    const vehicle::VehicleSetup tall = applyCarSetup(car.setup, car.setupParams, with(car, ride.key.c_str(), ride.max));
     CHECK(computeSetupReadout(tall).rideHeight > computeSetupReadout(car.setup).rideHeight);
 }
 

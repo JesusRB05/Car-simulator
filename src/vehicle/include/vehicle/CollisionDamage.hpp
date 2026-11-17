@@ -47,18 +47,18 @@ struct DamageState {
 
     // The most recent impact (valid when `impactCount > 0`).
     DamageZone lastZone = DamageZone::Front;
-    Real lastEnergy = 0.0;    // J dissipated by that impact
-    Real lastSpeed = 0.0;     // closing speed along the contact normal, m/s
-    Vec3 lastDirection{0.0};  // unit, chassis frame: from the centre towards where it was hit
-    double lastTime = -1.0;   // world time of that impact, s
-    Real peakEnergy = 0.0;    // largest single impact so far, J
+    Real lastEnergy = 0.0;   // J dissipated by that impact
+    Real lastSpeed = 0.0;    // closing speed along the contact normal, m/s
+    Vec3 lastDirection{0.0}; // unit, chassis frame: from the centre towards where it was hit
+    double lastTime = -1.0;  // world time of that impact, s
+    Real peakEnergy = 0.0;   // largest single impact so far, J
 };
 
 // The mild mechanical consequences of the damage so far.
 struct DamageEffects {
-    Real steerBias = 0.0;       // rad added to the steering angle (+ = left)
-    Real downforceScale = 1.0;  // multiplies the aerodynamic lift coefficient
-    Real dragScale = 1.0;       // multiplies the drag coefficient
+    Real steerBias = 0.0;      // rad added to the steering angle (+ = left)
+    Real downforceScale = 1.0; // multiplies the aerodynamic lift coefficient
+    Real dragScale = 1.0;      // multiplies the drag coefficient
 };
 
 class CollisionDamage {

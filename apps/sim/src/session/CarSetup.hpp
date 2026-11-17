@@ -89,16 +89,16 @@ std::vector<CarSetup> builtinSetupPresets(const std::vector<SetupParam>& params,
 
 // Quantities derived from a (built) vehicle setup, shown live in the garage.
 struct SetupReadout {
-    double frontWeightFraction = 0.0;  // static, 0..1
-    double rollStiffnessFront = 0.0;   // N*m/rad, springs plus anti-roll bar
-    double rollStiffnessRear = 0.0;    // N*m/rad
+    double frontWeightFraction = 0.0; // static, 0..1
+    double rollStiffnessFront = 0.0;  // N*m/rad, springs plus anti-roll bar
+    double rollStiffnessRear = 0.0;   // N*m/rad
     double rollStiffnessFrontShare = 0.0;
-    double rideHeight = 0.0;           // m, centre of mass above the ground at rest
-    double downforce200 = 0.0;         // N at 200 km/h
+    double rideHeight = 0.0;            // m, centre of mass above the ground at rest
+    double downforce200 = 0.0;          // N at 200 km/h
     double downforceRearShare200 = 0.0; // fraction of that downforce on the rear axle
-    double dragForce200 = 0.0;         // N at 200 km/h
+    double dragForce200 = 0.0;          // N at 200 km/h
     double brakeFrontFraction = 0.0;
-    double topSpeed = 0.0;             // m/s, power against drag, best gear
+    double topSpeed = 0.0; // m/s, power against drag, best gear
     double massKg = 0.0;
 };
 SetupReadout computeSetupReadout(const vehicle::VehicleSetup& setup);

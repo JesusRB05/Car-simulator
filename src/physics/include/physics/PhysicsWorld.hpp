@@ -59,8 +59,8 @@ struct ContactReport {
     int count = 0;
     Vec3 point{0.0};
     Vec3 normal{0.0};
-    Real penetration = 0.0;    // deepest point, m (negative while speculative)
-    Real normalImpulse = 0.0;  // sum over the manifold points, N*s
+    Real penetration = 0.0;   // deepest point, m (negative while speculative)
+    Real normalImpulse = 0.0; // sum over the manifold points, N*s
 };
 
 // Owns bodies, joints and force elements and advances them with a deterministic

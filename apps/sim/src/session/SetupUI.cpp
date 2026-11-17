@@ -68,14 +68,12 @@ void drawReadout(const CarSpec& car, const vehicle::VehicleSetup& tuned) {
     }
     const double perDegree = 1.0 / 57.29577951308232;
     readoutNumber("Mass", now.massKg, base.massKg, "%.0f", 1.0, "kg");
-    readoutNumber("Weight distribution (front)", now.frontWeightFraction, base.frontWeightFraction, "%.1f", 100.0,
-                  "%");
+    readoutNumber("Weight distribution (front)", now.frontWeightFraction, base.frontWeightFraction, "%.1f", 100.0, "%");
     readoutNumber("Roll stiffness, front", now.rollStiffnessFront, base.rollStiffnessFront, "%.0f", perDegree,
                   "N*m/deg");
-    readoutNumber("Roll stiffness, rear", now.rollStiffnessRear, base.rollStiffnessRear, "%.0f", perDegree,
-                  "N*m/deg");
-    readoutNumber("Roll stiffness balance (front)", now.rollStiffnessFrontShare, base.rollStiffnessFrontShare,
-                  "%.1f", 100.0, "%");
+    readoutNumber("Roll stiffness, rear", now.rollStiffnessRear, base.rollStiffnessRear, "%.0f", perDegree, "N*m/deg");
+    readoutNumber("Roll stiffness balance (front)", now.rollStiffnessFrontShare, base.rollStiffnessFrontShare, "%.1f",
+                  100.0, "%");
     readoutNumber("Ride height (CoM)", now.rideHeight, base.rideHeight, "%.0f", 1000.0, "mm");
     readoutNumber("Downforce at 200 km/h", now.downforce200, base.downforce200, "%.0f", 1.0, "N");
     readoutNumber("Aero balance (rear)", now.downforceRearShare200, base.downforceRearShare200, "%.1f", 100.0, "%");
