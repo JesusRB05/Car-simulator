@@ -136,10 +136,13 @@ normal load (blue) and the chassis velocity (white).
 
 ## Known limitations
 
-- Only the wheels touch the ground: they raycast the imported circuit's
-  collision mesh, and nothing else has a collider. Imported circuits skip the
-  barrier volumes, so leaving the road is met by the terrain, not by a wall, and
-  parked cars are visual only.
+- The wheels raycast the imported circuit's ground mesh; the only other
+  collider is the chassis box, which hits the circuit's barrier mesh (nodes named
+  `barrier*` / `wall_*`, or tagged `extras.barrier = true`; the ground and the
+  barriers are separate triangle sets, so a wall top is never road). Buildings,
+  grandstands and parked cars are visual only. Hits are recorded per body zone
+  (`VehicleModel::damage()`, front/rear/left/right energy, last impact direction)
+  with a mild steering-alignment and downforce penalty, cleared by `R`.
 - The wheel contact is a single point under the strut, with no tyre radius or
   carcass on slopes and no relaxation length (the slip denominators are clamped
   at 1 m/s instead).

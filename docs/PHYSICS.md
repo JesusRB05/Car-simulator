@@ -279,8 +279,15 @@ static level geometry that a regular heightfield cannot. The narrowphase is
 **sphere–mesh** (the closest triangle to the centre, brute-force over the soup)
 and **box–mesh** (each corner tested against its closest triangle, keeping the
 four deepest behind the surface, mirroring box–heightfield); outward triangle
-winding sets the inside test. Both argument orders are handled. A BVH behind the
-*contact* scan is still future work.
+winding sets the inside test. Both argument orders are handled. The brute-force
+scan is kept for plain meshes; a mesh attached with `Shape::triangleMeshBvh`
+(world space, identity pose) takes a BVH path for boxes instead: every triangle
+near the box gets a separating-axis test, the contact normal always faces from
+the mesh to the box (a thin wall is solid from both sides), the contact points
+are the triangle clipped to the box (a multi-point manifold), and the speculative
+margin stops fast bodies tunnelling. `PhysicsWorld::recordContactReports` makes
+the world list each pair's resolved normal impulse (`contactReports()`) for
+damage and audio; it never feeds back into the step.
 
 `TriangleMeshBvh` (`physics/TriangleMeshBvh.hpp`) is the **ray** acceleration
 structure: it builds a deterministic median-split BVH with one leaf per triangle

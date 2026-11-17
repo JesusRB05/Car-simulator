@@ -15,6 +15,7 @@ namespace sim::physics {
 // referenced through a shared pointer here.
 struct Heightfield;
 struct TriangleMesh;
+class TriangleMeshBvh;
 
 enum class BodyType {
     Static,
@@ -43,6 +44,8 @@ struct Shape {
     Real halfHeight = 0.5;                          // Cylinder (local +Y axis)
     std::shared_ptr<const Heightfield> heightfield; // Heightfield
     std::shared_ptr<const TriangleMesh> mesh;       // Mesh
+    // Optional acceleration structure over `mesh` (see Shape::triangleMeshBvh).
+    std::shared_ptr<const TriangleMeshBvh> meshBvh; // Mesh
     std::vector<Vec3> vertices;                     // Convex hull (local frame)
 
     static Shape box(const Vec3& halfExtents);
@@ -51,6 +54,11 @@ struct Shape {
     static Shape terrain(std::shared_ptr<const Heightfield> field);
     static Shape convex(std::vector<Vec3> vertices);
     static Shape triangleMesh(std::shared_ptr<const TriangleMesh> mesh);
+    // A static mesh queried through its BVH: the box contact then costs a
+    // logarithmic tree walk instead of a scan of every triangle, so it scales to
+    // a whole circuit's barriers. The mesh must be authored in world space and the
+    // body kept at the identity pose (like a Heightfield).
+    static Shape triangleMeshBvh(std::shared_ptr<const TriangleMeshBvh> bvh);
 };
 
 // Computes the principal inertia moments of a uniform solid shape of the given

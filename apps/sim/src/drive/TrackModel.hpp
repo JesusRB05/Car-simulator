@@ -53,6 +53,13 @@ struct TrackModel {
     physics::TriangleMesh collision;
     std::vector<float> triangleFriction;
 
+    // The solid walls, as a separate triangle soup in world space: every
+    // primitive of a node whose name starts with `barrier` or `wall_`, or whose
+    // `extras.barrier` is true (unless `extras.collision` is false). The cars'
+    // chassis collide with it; the wheels never query it, so a wall top cannot
+    // be mistaken for road.
+    physics::TriangleMesh barriers;
+
     glm::vec3 boundsMin{0.0f};
     glm::vec3 boundsMax{0.0f};
 

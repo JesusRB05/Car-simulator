@@ -12,6 +12,7 @@
 
 #include "drive/TrackModel.hpp"
 #include "drive/TrackVisual.hpp"
+#include "physics/TriangleMeshBvh.hpp"
 
 namespace sim::vfs {
 class VirtualFileSystem;
@@ -30,6 +31,9 @@ namespace sim::app::drive {
 struct DriveTrackAssets {
     std::shared_ptr<const TrackModel> model;
     std::shared_ptr<const TrackVisual> visual;
+    // The walls as a BVH-indexed triangle mesh for the chassis contact; null
+    // when the circuit has none.
+    std::shared_ptr<const physics::TriangleMeshBvh> barriers;
     bool hasStart = false;
     physics::Vec3 startPosition{0.0}; // only x and z are used: the mesh sets y
     double startHeading = 0.0;

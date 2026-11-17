@@ -9,12 +9,14 @@
 // pose, colour, label) so the scene can draw it without a second list.
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "drive/Track.hpp"
 #include "physics/PhysicsWorld.hpp"
 #include "physics/RigidBody.hpp"
+#include "physics/TriangleMeshBvh.hpp"
 
 namespace sim::app::drive {
 
@@ -39,5 +41,12 @@ std::vector<Obstacle> buildObstacleLayout(const Track& track);
 // Appends every obstacle to `world` as a static, collision-enabled body, in the
 // same order. Static bodies carry no mass and are never integrated.
 void addObstaclesToWorld(physics::PhysicsWorld& world, const std::vector<Obstacle>& obstacles);
+
+// Adds an imported circuit's walls as one static, collision-enabled mesh body
+// (world-space triangles, identity pose) the chassis box collides with.
+// Concrete and steel walls are rigid but not perfectly: friction 0.35 against
+// the chassis' 0.6 gives a combined ~0.46, restitution 0.15 a dull thud.
+physics::RigidBody& addBarrierMeshToWorld(physics::PhysicsWorld& world,
+                                          std::shared_ptr<const physics::TriangleMeshBvh> barriers);
 
 } // namespace sim::app::drive
