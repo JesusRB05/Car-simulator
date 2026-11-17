@@ -180,9 +180,8 @@ TEST_CASE("barrier: a hard hit costs some downforce and reset clears the damage"
 }
 
 TEST_CASE("barrier: the Sierra Verde walls import as a separate solid mesh") {
-    static sim::vfs::VirtualFileSystem vfs;
-    static const bool mounted = vfs.mount(std::filesystem::path(SIM_SOURCE_DIR) / "content" / "base");
-    REQUIRE(mounted);
+    sim::vfs::VirtualFileSystem vfs;
+    REQUIRE(vfs.mount(std::filesystem::path(SIM_SOURCE_DIR) / "content" / "base"));
 
     drive::TrackModel model;
     std::string error;
@@ -209,9 +208,8 @@ TEST_CASE("barrier: the Sierra Verde walls import as a separate solid mesh") {
 }
 
 TEST_CASE("barrier: a car on the circuit hits the real wall and stays inside it") {
-    static sim::vfs::VirtualFileSystem vfs;
-    static const bool mounted = vfs.mount(std::filesystem::path(SIM_SOURCE_DIR) / "content" / "base");
-    REQUIRE(mounted);
+    sim::vfs::VirtualFileSystem vfs;
+    REQUIRE(vfs.mount(std::filesystem::path(SIM_SOURCE_DIR) / "content" / "base"));
     drive::TrackModel model;
     std::string error;
     REQUIRE(drive::loadTrackModel(vfs, "tracks/sierra_verde/model/track.glb", {}, model, error));
