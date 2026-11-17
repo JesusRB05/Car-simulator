@@ -11,6 +11,7 @@
 
 #include "rhi/Device.hpp"
 #include "rhi/Swapchain.hpp"
+#include "ui/Theme.hpp"
 
 namespace sim::app {
 
@@ -34,6 +35,7 @@ ImGuiLayer::ImGuiLayer(rhi::Device& device, rhi::Swapchain& swapchain, SDL_Windo
     ImGui::CreateContext();
     ImPlot::CreateContext();
     ImGui::StyleColorsDark();
+    ui::applyTheme();
 
     if (!ImGui_ImplSDL3_InitForVulkan(window)) {
         throw std::runtime_error("failed to initialise the ImGui SDL3 backend");
@@ -80,6 +82,16 @@ void ImGuiLayer::onSwapchainRecreated(rhi::Swapchain& swapchain) {
 
 bool ImGuiLayer::processEvent(const SDL_Event& event) {
     return ImGui_ImplSDL3_ProcessEvent(&event);
+}
+
+void ImGuiLayer::setNavigationEnabled(bool enabled) {
+    ImGuiIO& io = ImGui::GetIO();
+    const ImGuiConfigFlags nav = ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
+    if (enabled) {
+        io.ConfigFlags |= nav;
+    } else {
+        io.ConfigFlags &= ~nav;
+    }
 }
 
 void ImGuiLayer::beginFrame() {

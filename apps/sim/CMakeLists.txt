@@ -31,7 +31,9 @@ add_executable(sim
     src/session/SessionState.cpp
     src/session/SessionUI.cpp
     src/session/TrackCatalog.cpp
-    src/session/TrackLoader.cpp)
+    src/session/TrackLoader.cpp
+    src/ui/GameSettings.cpp
+    src/ui/Theme.cpp)
 
 find_package(Stb REQUIRED)
 find_package(meshoptimizer CONFIG REQUIRED)

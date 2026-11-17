@@ -16,6 +16,10 @@ const char* gameScreenName(GameScreen screen) {
         return "TrackSelect";
     case GameScreen::ControlsWizard:
         return "ControlsWizard";
+    case GameScreen::Settings:
+        return "Settings";
+    case GameScreen::Controls:
+        return "Controls";
     case GameScreen::Summary:
         return "Summary";
     case GameScreen::Driving:
@@ -36,6 +40,7 @@ void SessionState::load(const core::Config& config) {
     abs = config.getBool("assists.abs", abs);
     tcs = config.getBool("assists.tcs", tcs);
     esc = config.getBool("assists.esc", esc);
+    settings.load(config);
 }
 
 void SessionState::save(core::Config& config) const {
@@ -50,6 +55,7 @@ void SessionState::save(core::Config& config) const {
     config.setBool("assists.abs", abs);
     config.setBool("assists.tcs", tcs);
     config.setBool("assists.esc", esc);
+    settings.save(config);
 }
 
 } // namespace sim::app
