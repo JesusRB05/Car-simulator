@@ -18,6 +18,7 @@
 
 #include "ImGuiLayer.hpp"
 #include "Paths.hpp"
+#include "session/SetupManager.hpp"
 #include "PhysicsScenes.hpp"
 #include "Scenes.hpp"
 #include "SimUi.hpp"
@@ -186,7 +187,7 @@ bool Application::initialise() {
         }
     }
     vehicle_ = &vehicle::VehicleModel::spawn(
-        world_, selectedCar != nullptr ? selectedCar->setup : vehicle::makeDefaultVehicleSetup(), vehicleGround_);
+        world_, selectedCar != nullptr ? SetupManager::instance().vehicleSetup(*selectedCar) : vehicle::makeDefaultVehicleSetup(), vehicleGround_);
     // The car's driver aids: attach the unit and honour the persisted mask.
     vehicle_->setElectronics(&electronics_);
     for (std::size_t i = 0; i < wheelOffsets_.size() && i < vehicle_->corners().size(); ++i) {
@@ -600,7 +601,7 @@ void Application::loadScene(const std::string& name) {
             }
         }
         drive_ = std::make_unique<drive::DriveScene>(*device_, track != nullptr ? track->track : kReferenceTrack,
-                                                     car != nullptr ? car->setup : vehicle::makeDefaultVehicleSetup(),
+                                                     car != nullptr ? SetupManager::instance().vehicleSetup(*car) : vehicle::makeDefaultVehicleSetup(),
                                                      std::move(visual), std::move(circuit));
         drive_->snapCamera();
         return;

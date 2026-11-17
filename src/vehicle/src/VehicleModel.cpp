@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Car Simulator contributors
 #include "vehicle/VehicleModel.hpp"
+#include "vehicle/AntiRollBar.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -55,9 +56,11 @@ Real wrapSpin(Real angle) {
 } // namespace
 
 VehicleModel::VehicleModel(physics::PhysicsWorld& world, const VehicleSetup& setup, const IGroundQuery& ground)
-    : world_(&world), ground_(&ground), dt_(world.fixedStep), setup_(setup), tyre_(setup.tyre) {
+    : world_(&world), ground_(&ground), dt_(world.fixedStep), setup_(setup), tyre_(setup.tyre),
+      tyreRear_(setup.separateRearTyre ? setup.tyreRear : setup.tyre) {
     name = "vehicle";
     tyre_.setCombinedSlipModel(setup_.combinedSlip);
+    tyreRear_.setCombinedSlipModel(setup_.combinedSlip);
     engine_ = setup_.engine;
     clutch_ = setup_.clutch;
     buildCorners();
@@ -439,6 +442,33 @@ void VehicleModel::apply() {
         body.applyForceAtWorldPoint(sample.normal * corner.load, corner.contactPoint);
     }
 
+    // --- 1b. Anti-roll bars ------------------------------------------------
+    // Each bar ties the two wheels of an axle, so it only acts while both are on
+    // the ground. The force joins the strut load so the tyre sees it.
+    for (std::size_t axle = 0; axle < 2; ++axle) {
+        const Real stiffness = axle == 0 ? setup.antiRollFront : setup.antiRollRear;
+        if (stiffness <= 0.0) {
+            continue;
+        }
+        VehicleCorner& left = corners_[axle * 2];
+        VehicleCorner& right = corners_[axle * 2 + 1];
+        if (!left.contact || !right.contact) {
+            continue;
+        }
+        const AntiRollBarForces bar =
+            computeAntiRollBarForces(stiffness, 2.0 * setup.halfTrack, left.compression, right.compression);
+        // The library's forces act on the wheel; the chassis feels the reaction:
+        // the bar lifts the body over the more compressed wheel and drops it over
+        // the other, which resists roll. It may unload a wheel but never pull it
+        // into the ground.
+        const Real leftForce = std::max(-bar.left, -left.load);
+        const Real rightForce = std::max(-bar.right, -right.load);
+        left.load += leftForce;
+        right.load += rightForce;
+        body.applyForceAtWorldPoint(left.contactNormal * leftForce, left.contactPoint);
+        body.applyForceAtWorldPoint(right.contactNormal * rightForce, right.contactPoint);
+    }
+
     // --- 2. Brakes ---------------------------------------------------------
     const Real masterPressure = brake_ * setup.maxBrakePressure;
     BrakeBias bias = setup.brakeBias;
@@ -502,12 +532,13 @@ void VehicleModel::apply() {
             spinInput.rollingResistanceMoment = surface.rollingResistance * corner.load * setup.wheelRadius;
         }
 
-        const WheelSpinResult spin = stepWheelSpin(spinCoefficients, tyre_, context, spinInput, dt, corner.spinWheel);
+        const MagicFormulaTire& tyreModel = corner.front ? tyre_ : tyreRear_;
+        const WheelSpinResult spin = stepWheelSpin(spinCoefficients, tyreModel, context, spinInput, dt, corner.spinWheel);
         corner.spinAngle = wrapSpin(corner.spinAngle + corner.spinWheel.spin * dt);
 
         TireState state = context;
         state.slipRatio = spin.slipRatio;
-        const TireForces forces = tyre_.computeForces(state);
+        const TireForces forces = tyreModel.computeForces(state);
 
         corner.slipRatio = spin.slipRatio;
         corner.slipAngle = context.slipAngle;

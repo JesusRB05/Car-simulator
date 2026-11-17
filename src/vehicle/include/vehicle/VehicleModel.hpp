@@ -95,9 +95,17 @@ struct VehicleSetup {
     SpringDamperCoefficients rearSpring{};
     Real wheelRadius = 0.32;
     Real wheelInertia = 1.2; // wheel + tyre + brake disc (kg*m^2)
+    // Anti-roll bars: torsional stiffness (N*m/rad) with the track as the arm
+    // spacing. Zero means no bar, which keeps the car's ride and roll as before.
+    Real antiRollFront = 0.0;
+    Real antiRollRear = 0.0;
 
     // --- Tyres ------------------------------------------------------------
     MagicFormulaCoefficients tyre{};
+    // Rear tyre, used instead of `tyre` on the rear axle when `separateRearTyre`
+    // is set (different pressures or compounds front and rear).
+    MagicFormulaCoefficients tyreRear{};
+    bool separateRearTyre = false;
     CombinedSlipModel combinedSlip = CombinedSlipModel::SlipVector;
     Real lowSpeedSpeed = 1.0; // slip denominators are clamped to this (m/s)
 
@@ -186,6 +194,7 @@ public:
 
     const VehicleSetup& setup() const { return setup_; }
     const ITireModel& tyre() const { return tyre_; }
+    const ITireModel& tyreRear() const { return tyreRear_; }
 
     const std::array<VehicleCorner, 4>& corners() const { return corners_; }
     const VehicleCorner& corner(std::size_t index) const { return corners_[index]; }
@@ -224,6 +233,7 @@ private:
 
     VehicleSetup setup_;
     MagicFormulaTire tyre_;
+    MagicFormulaTire tyreRear_;
     std::array<VehicleCorner, 4> corners_{};
 
     Engine engine_;

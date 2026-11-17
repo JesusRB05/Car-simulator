@@ -101,6 +101,34 @@ strictly increasing) and `torque_curve_torque` (N·m at wide-open throttle).
 exactly, and `mods/example_mod/cars/hatchback/car.toml` is a second, data-only
 car. (The vehicle model is rear-wheel drive only, so every car is RWD.)
 
+`[suspension]` also takes `anti_roll_front` and `anti_roll_rear` (torsional
+stiffness in N·m/rad, default 0 = no bar).
+
+#### Garage setup limits (`[setup.*]`, optional)
+
+The garage's Setup tab tunes the car within limits. Without a `[setup]` table a
+car gets generic limits derived from its own values (springs 0.6–1.6x, dampers
+0.5–2x, final drive 0.8–1.25x, brake bias 40–80 %, ...). To override one, add
+`[setup.<group>.<name>]` with `min`, `max`, `step` and `default`, in SI units
+(Pa, N/m, rad, kg, fractions):
+
+```toml
+[setup.aero.rear_wing_angle]   # rad; `default` is the wing angle `[aero]` describes
+min = 0.0
+max = 0.35
+step = 0.00873
+default = 0.14
+```
+
+Parameters: `tyres.pressure_front/rear`, `suspension.spring_stiffness_front/rear`,
+`suspension.ride_height_offset`, `suspension.anti_roll_front/rear`,
+`suspension.damper_bump/rebound`, `brakes.brake_bias`, `drivetrain.final_drive`,
+`drivetrain.diff_preload/diff_power_lock/diff_coast_lock`, `aero.rear_wing_angle`,
+`chassis.fuel_load`. Saved setups live in the user data directory under
+`setups/<car-mod>/<car>/<name>.toml` (docs/MOD_FORMAT.md section 5.5); the
+setup is applied when the car is built, so it never affects the fixed step.
+Camber and toe are not modelled by the raycast-strut suspension and are not offered.
+
 `upshift_speed` and `downshift_speed` are engine speeds (rad/s) compared against
 the speed the **driveline** would turn the engine at — wheel speed × gear ×
 final drive — not against the engine's own speed. At a standing start the clutch
