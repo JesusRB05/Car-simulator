@@ -234,7 +234,10 @@ bool Application::initialise() {
 
     telemetry_ = std::make_unique<telemetry::Telemetry>(600);
 
-    audio_ = std::make_unique<audio::AudioEngine>();
+    audio_ = std::make_unique<audio::AudioEngine>(config_->getBool("audio.enabled", true));
+    // Volumes in [0, 1]; a settings slider only has to write these two keys.
+    audio_->setMasterVolume(static_cast<float>(config_->getDouble("audio.master_volume", 0.8)));
+    audio_->setSfxVolume(static_cast<float>(config_->getDouble("audio.sfx_volume", 1.0)));
 
     // Native plugins are opt-in: nothing in `plugins/` is loaded unless the user
     // sets `plugins.enabled = true` and lists the file in `plugins.allow`. Every
@@ -279,6 +282,9 @@ void Application::shutdown() {
     }
     scripts_.reset();
     plugins_.reset();
+    if (drive_ != nullptr) {
+        drive_->setAudio(nullptr); // detach the synth before the engine goes away
+    }
     audio_.reset();
     telemetry_.reset();
 
@@ -603,6 +609,7 @@ void Application::loadScene(const std::string& name) {
                                                      car != nullptr ? car->setup : vehicle::makeDefaultVehicleSetup(),
                                                      std::move(visual), std::move(circuit));
         drive_->snapCamera();
+        drive_->setAudio(audio_.get());
         return;
     }
 
