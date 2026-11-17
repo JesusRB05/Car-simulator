@@ -11,21 +11,31 @@ class WheelManager;
 
 namespace sim::app {
 
-// The pre-session flow drawn over the garage backdrop: the main menu, the car
-// and circuit pickers, the recap and the control wizard. It only edits the
-// SessionState; the application reacts to the action it returns.
+struct CarSpec;
+struct TrackSpec;
+
+// The game front end drawn over the garage backdrop: the main menu, the car and
+// circuit pickers, the recap, settings and controls, and the in-game pause menu.
+// It only edits the SessionState; the application reacts to the action it
+// returns.
+//
+// Navigation: every screen works with the mouse, the arrow keys + Enter/Esc and
+// a gamepad (D-pad, A to accept, B to go back). The application enables ImGui's
+// navigation while a menu is up.
 class SessionUI {
 public:
     enum class Action {
         None,       // stay on the current screen
-        StartDrive, // the player pressed Drive on the recap
+        StartDrive, // the player asked to start the session
         Quit,       // the player asked to quit
+        Restart,    // pause menu: restart the session
+        BackToMenu, // pause menu: leave the session
     };
 
     SessionUI();
 
-    // Draws the current screen. `wheel` may be null (headless); when it is the
-    // controls wizard is unavailable.
+    // Draws the current screen (and the pause menu while driving). `wheel` may
+    // be null (headless); when it is the controls wizard is unavailable.
     Action draw(SessionState& state, input::WheelManager* wheel);
 
     bool wizardActive() const { return wizardActive_; }
@@ -36,21 +46,38 @@ public:
     bool consumeWizardFinished();
 
 private:
-    void drawMainMenu(SessionState& state, bool haveWheel, Action& action);
-    void drawCarSelect(SessionState& state, Action& action);
-    void drawTrackSelect(SessionState& state, Action& action);
-    void drawSummary(SessionState& state, bool haveWheel, Action& action);
+    // The panel shown over the pause menu.
+    enum class PauseView {
+        Menu,
+        Settings,
+        Controls,
+    };
 
-    void drawCarCards(SessionState& state);
-    void drawCarSpecs(const struct CarSpec& car);
-    void drawSkinPicker(SessionState& state, const struct CarSpec& car);
+    void drawMainMenu(SessionState& state, bool haveWheel, Action& action);
+    void drawCarSelect(SessionState& state);
+    void drawTrackSelect(SessionState& state);
+    void drawSummary(SessionState& state, bool haveWheel, Action& action);
+    void drawSettingsScreen(SessionState& state);
+    void drawControlsScreen(SessionState& state, bool haveWheel);
+    void drawPause(SessionState& state, bool haveWheel, Action& action);
+
+    void drawSettingsPanel(SessionState& state);
+    void drawControlsPanel(bool haveWheel);
+    void drawCarSpecs(const CarSpec& car);
+    void drawSkinPicker(SessionState& state, const CarSpec& car);
+    void selectCar(SessionState& state, const CarSpec& car);
 
     ControlSetupWizard wizard_;
     bool wizardActive_ = false;
     bool wizardFinishedThisFrame_ = false;
     bool startAfterWizard_ = false;
 
-    int modeIndex_ = 0;
+    // True for the first frame of a screen: the selected item takes focus.
+    bool focusPending_ = true;
+    GameScreen lastScreen_ = GameScreen::MainMenu;
+    bool lastPaused_ = false;
+    PauseView pauseView_ = PauseView::Menu;
+
     int variantIndex_ = 0;
 };
 

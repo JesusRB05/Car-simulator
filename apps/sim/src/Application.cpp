@@ -901,6 +901,8 @@ void Application::drawUi() {
         drawSessionUi();
         return;
     }
+    // Pause menu and Esc handling while driving.
+    drawSessionUi();
 
     SimUiFrame frame;
     frame.activeScene = sceneName_;
@@ -955,7 +957,8 @@ void Application::drawUi() {
     PanelVisibility& panels = ui_->panels();
     if (panels.vehicle) {
         if (ImGui::Begin("Vehicle", &panels.vehicle)) {
-            ImGui::Text("Speed: %.1f km/h", current_.speed * 3.6);
+            ImGui::Text("Speed: %.1f %s", speedInUnit(current_.speed, session_.settings.speedUnit),
+                        speedUnitName(session_.settings.speedUnit));
             ImGui::Text("RPM: %.0f", current_.rpm);
             ImGui::Text("Sim time: %.2f s", current_.simTime);
             ImGui::Text("Position: (%.1f, %.1f, %.1f)", current_.vehiclePosition.x, current_.vehiclePosition.y,
@@ -1055,7 +1058,37 @@ void Application::drawSessionUi() {
         window_->requestClose();
     } else if (action == SessionUI::Action::StartDrive) {
         startSession();
+    } else if (action == SessionUI::Action::Restart) {
+        startSession();
+    } else if (action == SessionUI::Action::BackToMenu) {
+        session_.screen = GameScreen::MainMenu;
+        loadScene("");
     }
+}
+
+void Application::applyVideoSettings() {
+    const GameSettings& wanted = session_.settings;
+    if (settingsApplied_ && !wanted.videoDiffers(appliedSettings_)) {
+        return;
+    }
+    SDL_Window* handle = window_->handle();
+    if (handle != nullptr) {
+        if (!settingsApplied_ || wanted.fullscreen != appliedSettings_.fullscreen) {
+            SDL_SetWindowFullscreen(handle, wanted.fullscreen);
+        }
+        if (!wanted.fullscreen &&
+            (!settingsApplied_ || wanted.windowWidth != appliedSettings_.windowWidth ||
+             wanted.windowHeight != appliedSettings_.windowHeight)) {
+            SDL_SetWindowSize(handle, wanted.windowWidth, wanted.windowHeight);
+            SDL_SetWindowPosition(handle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+        }
+    }
+    if (!settingsApplied_ || wanted.vsync != appliedSettings_.vsync) {
+        vsync_ = wanted.vsync;
+        swapchainDirty_ = true;
+    }
+    appliedSettings_ = wanted;
+    settingsApplied_ = true;
 }
 
 void Application::drawDebugOverlay(rhi::CommandList& commandList) {
@@ -1129,12 +1162,13 @@ int Application::run() {
         }
 
         pumpInput();
+        // Menus and the pause screen use keyboard/gamepad navigation; driving
+        // must keep the keys and pedals to itself.
+        imgui_->setNavigationEnabled(session_.screen != GameScreen::Driving || session_.paused);
         if (session_.screen == GameScreen::Driving) {
-            handleCameraKeys();
-            // Escape returns to the main menu (unless a text field wants it).
-            if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
-                session_.screen = GameScreen::MainMenu;
-                loadScene("");
+            // Escape opens the pause menu (see SessionUI).
+            if (!session_.paused) {
+                handleCameraKeys();
             }
         } else {
             handleGarageCamera();
@@ -1146,12 +1180,14 @@ int Application::run() {
 
         SimSnapshot interpolated;
         gatherSnapshots(interpolated);
-        if (session_.screen == GameScreen::Driving) {
+        if (session_.screen == GameScreen::Driving && !session_.paused) {
             stepScenePhysics(delta);
         }
         updateScene(interpolated);
 
-        const bool resized = window_->wasResized() || swapchain_->framebufferResized();
+        applyVideoSettings();
+        const bool resized = window_->wasResized() || swapchain_->framebufferResized() || swapchainDirty_;
+        swapchainDirty_ = false;
         if (resized) {
             int width = 0;
             int height = 0;

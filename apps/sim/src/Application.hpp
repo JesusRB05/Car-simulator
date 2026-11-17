@@ -149,6 +149,8 @@ private:
     void handleGarageCamera();
     void drawUi();
     void drawSessionUi();
+    // Pushes video settings (fullscreen, window size, vsync) to the window and swapchain.
+    void applyVideoSettings();
     // Rebuilds the mount table from the mod list: catalogs, composition and
     // conflicts. Called at start-up and after a mod is installed.
     void reloadContent();
@@ -298,6 +300,9 @@ private:
 
     core::FrameClock frameClock_;
     bool vsync_ = true;
+    GameSettings appliedSettings_;
+    bool settingsApplied_ = false;
+    bool swapchainDirty_ = false;
     bool running_ = true;
 };
 

@@ -4,6 +4,8 @@
 
 #include <string>
 
+#include "ui/GameSettings.hpp"
+
 namespace sim::core {
 class Config;
 } // namespace sim::core
@@ -18,6 +20,8 @@ enum class GameScreen {
     Garage,         // car selection with the 3D preview
     TrackSelect,    // circuit selection
     ControlsWizard, // peripheral setup (also reachable from Options)
+    Settings,       // video / graphics / audio / gameplay options
+    Controls,       // key bindings and the wheel wizard entry
     Summary,        // persistent recap + "Start session"
     Driving,        // the simulation is running
 };
@@ -50,6 +54,11 @@ struct SessionState {
     GameScreen screen = GameScreen::MainMenu;
     bool controlsConfigured = false;
     bool reducedMotion = false; // accessibility: shorter/no transitions
+
+    // Player options (video, graphics, audio, units), persisted.
+    GameSettings settings;
+    // True while the in-game pause menu is up (screen == Driving).
+    bool paused = false;
 
     // Driver aids (ABS, traction and stability control). On by default; the
     // physics thread reads them through the app's aid mask and the Electronic
