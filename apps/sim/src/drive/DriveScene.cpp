@@ -447,9 +447,9 @@ void DriveScene::updateLapTimer() {
         previousVelocity_ = body.linearVelocity;
         const Vec3 right = body.localToWorldDirection(Vec3(1.0, 0.0, 0.0));
         const Vec3 forward = body.localToWorldDirection(Vec3(0.0, 0.0, -1.0));
-        const glm::vec2 sample(static_cast<float>(-(accel.x * right.x + accel.y * right.y + accel.z * right.z) / kGravity),
-                               static_cast<float>((accel.x * forward.x + accel.y * forward.y + accel.z * forward.z) /
-                                                  kGravity));
+        const glm::vec2 sample(
+            static_cast<float>(-(accel.x * right.x + accel.y * right.y + accel.z * right.z) / kGravity),
+            static_cast<float>((accel.x * forward.x + accel.y * forward.y + accel.z * forward.z) / kGravity));
         if (std::abs(sample.x) < 8.0f && std::abs(sample.y) < 8.0f) { // ignore crash spikes
             gForce_ += (sample - gForce_) * 0.25f;
         }
@@ -505,10 +505,10 @@ void DriveScene::buildTiming() {
         config.start.dirZ = -std::cos(heading);
     }
 
-    const std::vector<double> sectors = description_.sectorFractions.empty()
-                                            ? std::vector<double>{1.0 / 3.0, 2.0 / 3.0}
-                                            : std::vector<double>(description_.sectorFractions.begin(),
-                                                                  description_.sectorFractions.end());
+    const std::vector<double> sectors =
+        description_.sectorFractions.empty()
+            ? std::vector<double>{1.0 / 3.0, 2.0 / 3.0}
+            : std::vector<double>(description_.sectorFractions.begin(), description_.sectorFractions.end());
     // Checkpoints every ~150 m keep the delta fresh between the sector gates.
     struct Entry {
         double fraction;

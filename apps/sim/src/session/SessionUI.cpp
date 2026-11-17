@@ -45,7 +45,7 @@ const Choice kTimeOfDay[] = {
     {"night", "Night", false, "no time-of-day simulation yet"},
 };
 
-template <std::size_t N>
+template<std::size_t N>
 const Choice& choiceById(const Choice (&table)[N], const std::string& id) {
     for (const Choice& c : table) {
         if (id == c.id) {
@@ -104,11 +104,11 @@ bool beginScreen(const char* name, bool onTop = false) {
     ImGui::SetNextWindowSize(io.DisplaySize);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-    const bool open = ImGui::Begin(name, nullptr,
-                                   ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground |
-                                       (onTop ? 0 : ImGuiWindowFlags_NoBringToFrontOnFocus) |
-                                       ImGuiWindowFlags_NoScrollWithMouse);
+    const bool open =
+        ImGui::Begin(name, nullptr,
+                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                         ImGuiWindowFlags_NoBackground | (onTop ? 0 : ImGuiWindowFlags_NoBringToFrontOnFocus) |
+                         ImGuiWindowFlags_NoScrollWithMouse);
     ImGui::PopStyleVar(2);
     return open;
 }
@@ -428,7 +428,8 @@ void SessionUI::drawCarSpecs(const CarSpec& car) {
     std::snprintf(text, sizeof(text), "%.0f W/kg", powerToWeight);
     ui::specBar("Power to weight", static_cast<float>(powerToWeight / 400.0), text);
     std::snprintf(text, sizeof(text), "%d-speed", car.gearCount);
-    ui::specBar("Gearbox", maxGears > 0 ? static_cast<float>(car.gearCount) / static_cast<float>(maxGears) : 0.0f, text);
+    ui::specBar("Gearbox", maxGears > 0 ? static_cast<float>(car.gearCount) / static_cast<float>(maxGears) : 0.0f,
+                text);
     ImGui::Spacing();
     ImGui::TextDisabled("Wheelbase %.2f m    Track %.2f m", car.wheelbaseM, car.trackWidthM);
 }
@@ -553,11 +554,13 @@ void SessionUI::drawTrackSelect(SessionState& state) {
         const float comboW = 260.0f;
         ImGui::TextDisabled("Layout");
         ImGui::SetNextItemWidth(comboW);
-        if (ImGui::BeginCombo("##layout", track.variants.empty() ? "Full circuit"
-                                                                  : track.variants[std::min<std::size_t>(
-                                                                                       static_cast<std::size_t>(variantIndex_),
-                                                                                       track.variants.size() - 1)]
-                                                                        .c_str())) {
+        if (ImGui::BeginCombo("##layout",
+                              track.variants.empty()
+                                  ? "Full circuit"
+                                  : track
+                                        .variants[std::min<std::size_t>(static_cast<std::size_t>(variantIndex_),
+                                                                        track.variants.size() - 1)]
+                                        .c_str())) {
             for (std::size_t i = 0; i < track.variants.size(); ++i) {
                 if (ImGui::Selectable(track.variants[i].c_str(), i == static_cast<std::size_t>(variantIndex_))) {
                     variantIndex_ = static_cast<int>(i);
@@ -651,8 +654,8 @@ void SessionUI::drawSummary(SessionState& state, bool haveWheel, Action& action)
     screenTitle("READY TO DRIVE", nullptr);
 
     const ImVec2 size(620.0f, 400.0f);
-    beginPanel("##summary_panel", ImVec2((io.DisplaySize.x - size.x) * 0.5f, (io.DisplaySize.y - size.y) * 0.5f - 20.0f),
-               size);
+    beginPanel("##summary_panel",
+               ImVec2((io.DisplaySize.x - size.x) * 0.5f, (io.DisplaySize.y - size.y) * 0.5f - 20.0f), size);
     if (ImGui::BeginTable("summary", 2, ImGuiTableFlags_SizingStretchProp)) {
         const auto row = [](const char* key, const char* value) {
             ImGui::TableNextRow();
@@ -854,7 +857,8 @@ void SessionUI::drawPause(SessionState& state, bool haveWheel, Action& action) {
 
     if (pauseView_ == PauseView::Menu) {
         const ImVec2 size(440.0f, 470.0f);
-        beginPanel("##pause_panel", ImVec2((io.DisplaySize.x - size.x) * 0.5f, (io.DisplaySize.y - size.y) * 0.5f), size);
+        beginPanel("##pause_panel", ImVec2((io.DisplaySize.x - size.x) * 0.5f, (io.DisplaySize.y - size.y) * 0.5f),
+                   size);
         ImGui::PushFont(nullptr, 44.0f);
         ImGui::TextUnformatted("PAUSED");
         ImGui::PopFont();

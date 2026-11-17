@@ -311,8 +311,7 @@ vehicle::VehicleSetup applyCarSetup(const vehicle::VehicleSetup& base, const std
     out.differential.preloadTorque = v(kDiffPreload);
     out.differential.powerRamp = v(kDiffPower);
     out.differential.coastRamp = v(kDiffCoast);
-    if (out.differential.preloadTorque > 0.0 || out.differential.powerRamp > 0.0 ||
-        out.differential.coastRamp > 0.0) {
+    if (out.differential.preloadTorque > 0.0 || out.differential.powerRamp > 0.0 || out.differential.coastRamp > 0.0) {
         out.differential.type = vehicle::DifferentialType::ClutchPack;
     }
 
@@ -356,13 +355,27 @@ std::vector<CarSetup> builtinSetupPresets(const std::vector<SetupParam>& params,
     const Preset presets[] = {
         {"stable",
          "Stable",
-         {{kRearWing, 0.7}, {kArbFront, 0.5}, {kArbRear, -1.0}, {kBrakeBias, 0.3}, {kDiffPreload, 0.3},
-          {kDiffCoast, 0.5}, {kPressureFront, -0.2}, {kSpringFront, -0.1}, {kSpringRear, 0.1}}},
+         {{kRearWing, 0.7},
+          {kArbFront, 0.5},
+          {kArbRear, -1.0},
+          {kBrakeBias, 0.3},
+          {kDiffPreload, 0.3},
+          {kDiffCoast, 0.5},
+          {kPressureFront, -0.2},
+          {kSpringFront, -0.1},
+          {kSpringRear, 0.1}}},
         {"balanced", "Balanced", {}},
         {"loose",
          "Loose",
-         {{kRearWing, -0.7}, {kArbFront, -1.0}, {kArbRear, 0.5}, {kBrakeBias, -0.3}, {kDiffPower, -1.0},
-          {kDiffCoast, -1.0}, {kPressureRear, 0.2}, {kSpringFront, 0.1}, {kSpringRear, -0.1}}},
+         {{kRearWing, -0.7},
+          {kArbFront, -1.0},
+          {kArbRear, 0.5},
+          {kBrakeBias, -0.3},
+          {kDiffPower, -1.0},
+          {kDiffCoast, -1.0},
+          {kPressureRear, 0.2},
+          {kSpringFront, 0.1},
+          {kSpringRear, -0.1}}},
     };
 
     std::vector<CarSetup> out;
@@ -376,8 +389,8 @@ std::vector<CarSetup> builtinSetupPresets(const std::vector<SetupParam>& params,
             if (param == nullptr) {
                 continue;
             }
-            const double span = move.fraction >= 0.0 ? param->max - param->defaultValue
-                                                     : param->defaultValue - param->min;
+            const double span =
+                move.fraction >= 0.0 ? param->max - param->defaultValue : param->defaultValue - param->min;
             const double value = param->snap(param->defaultValue + move.fraction * span);
             if (value != param->defaultValue) {
                 setup.values[param->key] = value;

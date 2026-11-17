@@ -13,11 +13,13 @@ void GameSettings::load(const core::Config& config) {
     vsync = config.getBool("render.vsync", vsync);
     windowWidth = static_cast<int>(std::clamp<std::int64_t>(config.getInt("video.width", windowWidth), 640, 7680));
     windowHeight = static_cast<int>(std::clamp<std::int64_t>(config.getInt("video.height", windowHeight), 360, 4320));
-    const auto q = std::clamp<std::int64_t>(config.getInt("graphics.quality", static_cast<std::int64_t>(quality)), 0, 3);
+    const auto q =
+        std::clamp<std::int64_t>(config.getInt("graphics.quality", static_cast<std::int64_t>(quality)), 0, 3);
     quality = static_cast<GraphicsQuality>(q);
     masterVolume = static_cast<float>(std::clamp(config.getDouble("audio.master_volume", masterVolume), 0.0, 1.0));
-    speedUnit = config.getString("ui.speed_unit", speedUnit == SpeedUnit::Mph ? "mph" : "kmh") == "mph" ? SpeedUnit::Mph
-                                                                                                         : SpeedUnit::Kmh;
+    speedUnit = config.getString("ui.speed_unit", speedUnit == SpeedUnit::Mph ? "mph" : "kmh") == "mph"
+                    ? SpeedUnit::Mph
+                    : SpeedUnit::Kmh;
 }
 
 void GameSettings::save(core::Config& config) const {

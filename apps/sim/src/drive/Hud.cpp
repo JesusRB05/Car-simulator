@@ -208,8 +208,9 @@ void Hud::draw(const HudFrame& f) const {
             dx /= length;
             dy /= length;
         }
-        c.list->AddCircleFilled(ImVec2(centre.x + static_cast<float>(dx) * radius, centre.y + static_cast<float>(dy) * radius),
-                                c.size(7.0f), kYellow);
+        c.list->AddCircleFilled(
+            ImVec2(centre.x + static_cast<float>(dx) * radius, centre.y + static_cast<float>(dy) * radius),
+            c.size(7.0f), kYellow);
         char gText[32];
         std::snprintf(gText, sizeof(gText), "%.1f g", std::hypot(f.gLat, f.gLong));
         c.text(ImVec2(centre.x, centre.y + radius + c.size(8.0f)), 15.0f, kDim, gText, 0.5f);
@@ -310,8 +311,7 @@ void Hud::draw(const HudFrame& f) const {
             points.push_back(project(p));
         }
         points.push_back(points.front());
-        c.list->AddPolyline(points.data(), static_cast<int>(points.size()), IM_COL32(0, 0, 0, 200), 0,
-                            c.size(7.0f));
+        c.list->AddPolyline(points.data(), static_cast<int>(points.size()), IM_COL32(0, 0, 0, 200), 0, c.size(7.0f));
         c.list->AddPolyline(points.data(), static_cast<int>(points.size()), IM_COL32(230, 232, 238, 255), 0,
                             c.size(3.5f));
         const ImVec2 line = project(startLine_);

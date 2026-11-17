@@ -80,7 +80,8 @@ Crash driveIntoWall(Real speed, Real yaw, Real wallZ, bool fromBehind = false) {
     const Real direction = fromBehind ? 1.0 : -1.0;
     drive::addBarrierMeshToWorld(world, makeWall(Vec3(0.0, 0.0, direction * wallZ), Vec3(0.0, 0.0, 1.0), 60.0, 4.0));
     // The bounce can lift a corner: put the chassis at speed without a throttle.
-    car.chassis().orientation = physics::quaternionFromAxisAngle(Vec3(0.0, 1.0, 0.0), yaw + (fromBehind ? 3.14159265358979323846 : 0.0));
+    car.chassis().orientation =
+        physics::quaternionFromAxisAngle(Vec3(0.0, 1.0, 0.0), yaw + (fromBehind ? 3.14159265358979323846 : 0.0));
     car.chassis().linearVelocity = car.forward() * speed;
 
     Crash result;

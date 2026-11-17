@@ -42,7 +42,7 @@ namespace {
 constexpr int kHarmonics = 14;
 // Fixed phase offsets per harmonic: avoids the "all sines start in phase" buzz.
 constexpr std::array<float, kHarmonics> kHarmonicPhase = {0.00f, 0.37f, 0.81f, 0.12f, 0.58f, 0.93f, 0.26f,
-                                                         0.71f, 0.05f, 0.49f, 0.88f, 0.33f, 0.64f, 0.19f};
+                                                          0.71f, 0.05f, 0.49f, 0.88f, 0.33f, 0.64f, 0.19f};
 
 float cyclesToRadians(float turns) {
     return dsp::kTwoPi * turns;
@@ -196,7 +196,8 @@ void VehicleSynth::render(float* out, std::uint32_t frames) {
             harmonics += a * std::sin(cyclesToRadians(phase));
         }
         // Sub-orders: the crank rotation frequency and its 1.5 order give the lumpy idle.
-        const float lumps = 0.30f * std::sin(cyclesToRadians(halfPhase_)) + 0.18f * std::sin(cyclesToRadians(halfPhase_ * 1.5f + 0.3f));
+        const float lumps =
+            0.30f * std::sin(cyclesToRadians(halfPhase_)) + 0.18f * std::sin(cyclesToRadians(halfPhase_ * 1.5f + 0.3f));
         const float engineTone = (harmonics * 0.34f + lumps * (1.0f - 0.5f * rpmFraction)) * 0.55f;
 
         const float intake =
@@ -214,7 +215,8 @@ void VehicleSynth::render(float* out, std::uint32_t frames) {
         const float boostS = boostSmooth_.process(boost, 0.12f, sr);
         if (boostS > 0.01f) {
             advancePhase(whistlePhase_, mapping::whistlePitch(boostS), sr);
-            const float whistle = std::sin(cyclesToRadians(whistlePhase_)) + 0.2f * std::sin(cyclesToRadians(whistlePhase_ * 2.0f));
+            const float whistle =
+                std::sin(cyclesToRadians(whistlePhase_)) + 0.2f * std::sin(cyclesToRadians(whistlePhase_ * 2.0f));
             mix += whistle * 0.030f * boostS * boostS * (0.3f + 0.7f * throttle);
         }
         if (blowEnvelope_ > 0.001f) {
@@ -229,12 +231,14 @@ void VehicleSynth::render(float* out, std::uint32_t frames) {
         float tyres = 0.0f;
         if (sqF > 0.002f) {
             advancePhase(squealPhaseFront_, pitchFront, sr);
-            const float tone = std::sin(cyclesToRadians(squealPhaseFront_)) + 0.35f * std::sin(cyclesToRadians(squealPhaseFront_ * 2.0f + 0.2f));
+            const float tone = std::sin(cyclesToRadians(squealPhaseFront_)) +
+                               0.35f * std::sin(cyclesToRadians(squealPhaseFront_ * 2.0f + 0.2f));
             tyres += sqF * (0.12f * tone + 1.1f * squealFilterFront_.process(squealNoise_.next()));
         }
         if (sqR > 0.002f) {
             advancePhase(squealPhaseRear_, pitchRear, sr);
-            const float tone = std::sin(cyclesToRadians(squealPhaseRear_)) + 0.35f * std::sin(cyclesToRadians(squealPhaseRear_ * 2.0f + 0.7f));
+            const float tone = std::sin(cyclesToRadians(squealPhaseRear_)) +
+                               0.35f * std::sin(cyclesToRadians(squealPhaseRear_ * 2.0f + 0.7f));
             tyres += sqR * (0.12f * tone + 1.1f * squealFilterRear_.process(squealNoise_.next()));
         }
         const float roll = rollSmooth_.process(rollTarget, 0.1f, sr);
@@ -268,7 +272,8 @@ void VehicleSynth::render(float* out, std::uint32_t frames) {
             absPhase_ -= std::floor(absPhase_);
             const float gate = absPhase_ < 0.5f ? 1.0f : 0.0f;
             const float click = std::exp(-absPhase_ * 40.0f);
-            mix += absS * (gate * 0.07f * brakeFilter_.process(brakeNoise_.next()) + 0.12f * click * std::sin(cyclesToRadians(absPhase_ * 90.0f)));
+            mix += absS * (gate * 0.07f * brakeFilter_.process(brakeNoise_.next()) +
+                           0.12f * click * std::sin(cyclesToRadians(absPhase_ * 90.0f)));
         }
         if (brakeSqueal > 0.003f) {
             advancePhase(brakeSquealPhase_, 2900.0f + 400.0f * brakeSqueal, sr);
@@ -279,7 +284,8 @@ void VehicleSynth::render(float* out, std::uint32_t frames) {
         if (impactEnvelope_ > 0.0005f) {
             impactEnvelope_ *= std::exp(-1.0f / (0.22f * sr));
             advancePhase(impactPhase_, 38.0f + 70.0f * impactEnvelope_, sr);
-            mix += impactEnvelope_ * (0.85f * std::sin(cyclesToRadians(impactPhase_)) + 0.6f * impactFilter_.process(impactNoise_.next()));
+            mix += impactEnvelope_ * (0.85f * std::sin(cyclesToRadians(impactPhase_)) +
+                                      0.6f * impactFilter_.process(impactNoise_.next()));
         }
 
         // ---- Output --------------------------------------------------------

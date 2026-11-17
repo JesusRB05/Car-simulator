@@ -193,8 +193,8 @@ AudioEngine::SoundHandle AudioEngine::loadSound(vfs::VirtualFileSystem& vfs, std
 
     if (running_) {
         if (ma_sound_init_from_data_source(&engine_->engine, &sound->decoder, 0,
-                                       engine_->groupReady ? &engine_->sfxGroup : nullptr, &sound->sound) !=
-            MA_SUCCESS) {
+                                           engine_->groupReady ? &engine_->sfxGroup : nullptr,
+                                           &sound->sound) != MA_SUCCESS) {
             ma_decoder_uninit(&sound->decoder);
             return kInvalidSound;
         }
