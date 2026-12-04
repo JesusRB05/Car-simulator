@@ -108,10 +108,12 @@ TEST_CASE("content: the official car and circuit load through the VFS") {
         MESSAGE("track error: " << error);
     }
     REQUIRE(tracks.errors.empty());
-    REQUIRE(tracks.tracks.size() == 2);
+    REQUIRE(tracks.tracks.size() == 3);
     // Sorted by reference: the modelled circuit before the procedural one.
     CHECK(tracks.tracks[0].ref() == "base.core/sierra_verde");
     CHECK(tracks.tracks[1].ref() == "base.core/sunset_circuit");
+    CHECK(tracks.tracks[2].ref() == "base.core/twin_hills");
+    CHECK(tracks.tracks[2].lengthMeters > 500.0);
 
     // The modelled circuit resolves its glTF and its layout through the VFS and
     // keeps the authored start line, grid and sectors.
