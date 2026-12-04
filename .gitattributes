@@ -25,3 +25,5 @@ content/**/*.png filter=lfs diff=lfs merge=lfs -text
 content/**/*.jpg filter=lfs diff=lfs merge=lfs -text
 content/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
 content/**/*.bin filter=lfs diff=lfs merge=lfs -text
+# A tiny hand-written placeholder with no geometry: kept as ordinary text.
+content/base/cars/voyager/model/body.gltf -filter -diff -merge text
