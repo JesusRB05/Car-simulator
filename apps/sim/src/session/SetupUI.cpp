@@ -11,7 +11,6 @@
 
 #include <imgui.h>
 
-#include "Paths.hpp"
 #include "session/CarCatalog.hpp"
 #include "session/CarSetup.hpp"
 #include "session/SetupManager.hpp"
@@ -22,7 +21,6 @@ namespace {
 struct PanelState {
     char name[48] = "";
     std::string status;
-    bool directoryReady = false;
 };
 
 PanelState& panel() {
@@ -85,21 +83,22 @@ void drawReadout(const CarSpec& car, const vehicle::VehicleSetup& tuned) {
 
 } // namespace
 
-void drawSetupPanel(const CarSpec& car) {
+void drawSetupPanel(const CarSpec& car, bool& open) {
+    if (!open) {
+        return;
+    }
     SetupManager& manager = SetupManager::instance();
     PanelState& state = panel();
-    if (!state.directoryReady) {
-        state.directoryReady = true;
-        if (manager.directory().empty()) {
-            manager.setDirectory(userDataDirectory() / "setups");
-        }
-    }
-
     ImGuiIO& io = ImGui::GetIO();
     const float width = 470.0f;
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - width - 32.0f, 72.0f), ImGuiCond_Always);
+    // Left side: the car's specs and liveries stay visible on the right.
+    ImGui::SetNextWindowPos(ImVec2(32.0f, 72.0f), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(width, std::max(320.0f, io.DisplaySize.y - 144.0f)), ImGuiCond_Always);
-    ImGui::Begin("Setup", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
+    if (!ImGui::Begin("Setup", &open,
+                      ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse)) {
+        ImGui::End();
+        return;
+    }
 
     ImGui::PushID(car.ref().c_str());
     CarSetup setup = manager.active(car);

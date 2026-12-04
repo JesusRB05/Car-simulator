@@ -149,6 +149,8 @@ private:
     void handleGarageCamera();
     void drawUi();
     void drawSessionUi();
+    // Applies volume, pause muting and HUD units; cheap enough to call every frame.
+    void applyLiveSettings();
     // Pushes video settings (fullscreen, window size, vsync) to the window and swapchain.
     void applyVideoSettings();
     // Rebuilds the mount table from the mod list: catalogs, composition and
@@ -300,6 +302,7 @@ private:
 
     core::FrameClock frameClock_;
     bool vsync_ = true;
+    float sfxVolume_ = 1.0f;
     GameSettings appliedSettings_;
     bool settingsApplied_ = false;
     bool swapchainDirty_ = false;

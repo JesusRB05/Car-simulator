@@ -216,6 +216,30 @@ void Hud::draw(const HudFrame& f) const {
         c.text(ImVec2(centre.x, centre.y + radius + c.size(8.0f)), 15.0f, kDim, gText, 0.5f);
     }
 
+    // --- Bottom left, right of the G meter: damage, only once there is some ------
+    if (std::any_of(f.damage.begin(), f.damage.end(), [](float d) { return d > 0.01f; })) {
+        const float panelW = c.size(120.0f);
+        const float panelH = c.size(168.0f);
+        const ImVec2 min(margin + c.size(160.0f), h - margin - panelH);
+        const ImVec2 max(min.x + panelW, min.y + panelH);
+        c.panel(min, max);
+        c.text(ImVec2(0.5f * (min.x + max.x), min.y + c.size(8.0f)), 16.0f, kDim, "DAMAGE", 0.5f);
+        // Green when untouched, through yellow, to red.
+        const auto colour = [](float severity) {
+            const float s = std::clamp(severity, 0.0f, 1.0f);
+            return IM_COL32(static_cast<int>(60.0f + 195.0f * std::min(1.0f, 2.0f * s)),
+                            static_cast<int>(60.0f + 160.0f * std::min(1.0f, 2.0f * (1.0f - s))), 70, 230);
+        };
+        // A car seen from above, nose up.
+        const ImVec2 a(min.x + c.size(32.0f), min.y + c.size(38.0f));
+        const ImVec2 b(max.x - c.size(32.0f), max.y - c.size(14.0f));
+        const float edge = c.size(14.0f);
+        c.list->AddRectFilled(a, ImVec2(b.x, a.y + edge), colour(f.damage[0]));
+        c.list->AddRectFilled(ImVec2(a.x, b.y - edge), b, colour(f.damage[1]));
+        c.list->AddRectFilled(ImVec2(a.x, a.y + edge), ImVec2(a.x + edge, b.y - edge), colour(f.damage[2]));
+        c.list->AddRectFilled(ImVec2(b.x - edge, a.y + edge), ImVec2(b.x, b.y - edge), colour(f.damage[3]));
+    }
+
     // --- Top left: lap and sectors ------------------------------------------------
     if (f.timer != nullptr) {
         const LapTimer& t = *f.timer;
