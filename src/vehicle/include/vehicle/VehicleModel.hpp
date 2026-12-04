@@ -127,6 +127,9 @@ struct VehicleSetup {
     bool automaticTransmission = true;
     Real upshiftSpeed = 650.0;   // engine rad/s
     Real downshiftSpeed = 250.0; // rad/s
+    // Engine speed held at full throttle while the clutch slips pulling away
+    // (rad/s). Zero: the clutch is simply fed in with road speed.
+    Real launchSpeed = 0.0;
 
     // --- Brakes -----------------------------------------------------------
     DiscBrake brake{};
@@ -200,7 +203,9 @@ public:
     const std::array<VehicleCorner, 4>& corners() const { return corners_; }
     const VehicleCorner& corner(std::size_t index) const { return corners_[index]; }
 
-    Real engineSpeed() const { return engineSpeed_; }   // rad/s
+    Real engineSpeed() const { return engineSpeed_; } // rad/s
+    // True while the rev limiter is cutting fuel.
+    bool revLimiterActive() const { return engine_.fuelCut(); }
     Real engineTorque() const { return engineTorque_; } // N*m at the crankshaft
     int gear() const { return gear_; }
     bool shifting() const { return shift_.shifting(); }

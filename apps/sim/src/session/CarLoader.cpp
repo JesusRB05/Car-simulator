@@ -185,6 +185,26 @@ std::optional<CarSpec> parseCarSpecImpl(const toml::table& root, std::string_vie
         content::readNumber(*drivetrain, "upshift_speed", 50.0, 3.0e3, setup.upshiftSpeed, context);
         content::readNumber(*drivetrain, "downshift_speed", 10.0, 3.0e3, setup.downshiftSpeed, context);
     }
+
+    // The clutch has to hold the engine, or it slips for ever and the engine sits
+    // on the limiter in every gear. `clutch_torque` sets the capacity; a car that
+    // omits it gets a stronger clutch only when the default one is too weak.
+    double peakTorque = 0.0;
+    for (const double torque : setup.engine.map.torque) {
+        peakTorque = std::max(peakTorque, torque);
+    }
+    double clutchTorque = setup.clutch.capacity();
+    if (clutchTorque < peakTorque) {
+        clutchTorque = 1.4 * peakTorque;
+        setup.launchSpeed = 0.5 * setup.engine.config.revLimit;
+    }
+    if (const toml::table* drivetrain = root["drivetrain"].as_table()) {
+        content::readNumber(*drivetrain, "clutch_torque", 10.0, 2.0e4, clutchTorque, context);
+        content::readNumber(*drivetrain, "launch_speed", 0.0, 3.0e3, setup.launchSpeed, context);
+    }
+    if (clutchTorque != setup.clutch.capacity()) {
+        setup.clutch.maxClampForce *= clutchTorque / setup.clutch.capacity();
+    }
     if (setup.gearbox.forwardRatios.empty()) {
         context.fail("'gear_ratios' must list at least one forward gear");
     }

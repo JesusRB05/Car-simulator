@@ -90,6 +90,10 @@ gear_ratios = [3.00, 2.20, 1.75, 1.45, 1.22, 1.05]
 reverse_ratio = 3.20
 final_drive = 3.70
 efficiency = 0.93
+# Racing clutch: holds the 620 Nm engine with margin.
+clutch_torque = 900.0                # Nm
+# Full-throttle pull-away holds ~4000 rpm while the clutch is fed in.
+launch_speed = 420.0                 # rad/s
 # Shift up just below the limiter; dropping below 420 rad/s (4000 rpm) means the
 # next gear down is too short.
 upshift_speed = 760.0

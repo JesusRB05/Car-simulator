@@ -92,6 +92,8 @@
         "final_drive": { "type": "number" },
         "efficiency": { "type": "number", "minimum": 0, "maximum": 1 },
         "upshift_speed": { "type": "number" },
+        "clutch_torque": { "type": "number" },
+        "launch_speed": { "type": "number" },
         "downshift_speed": { "type": "number" },
         "drive": { "enum": ["rwd", "fwd", "awd"] }
       },

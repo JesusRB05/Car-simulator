@@ -334,8 +334,14 @@ void VehicleModel::updateTransmission(Real dt) {
         clutch.engagement = clutchEngagement_;
         const Real capacity = clutch.capacity();
 
-        const Real required = engineInertia * (freeSpeed - inputOmega) / dt;
-        Real transmitted = std::clamp(required, -capacity, capacity);
+        // Pulling away, the clutch is fed in so the engine holds a launch speed
+        // that grows with the throttle instead of being dragged down to the speed
+        // of a near-stationary driveline.
+        const Real launchSpeed = idle + throttle_ * std::max(setup_.launchSpeed - idle, 0.0);
+        const bool launching = setup_.launchSpeed > 0.0 && throttle_ > 0.05 && inputOmega < launchSpeed;
+        const Real target = launching ? launchSpeed : inputOmega;
+        const Real required = engineInertia * (freeSpeed - target) / dt;
+        Real transmitted = std::clamp(required, launching ? 0.0 : -capacity, capacity);
         engine_.setAngularVelocity(freeSpeed - transmitted * dt / engineInertia);
         engineSpeed_ = engine_.angularVelocity();
 

@@ -56,7 +56,7 @@ void CarAudio::update(const vehicle::VehicleModel& car, const vehicle::Electroni
     in.throttle = static_cast<float>(car.throttle());
     in.load = static_cast<float>(std::clamp(car.engineTorque() / peakTorque_, 0.0, 1.0));
     in.shifting = car.shifting();
-    in.limiter = car.throttle() > 0.5 && car.engineSpeed() >= cfg.revLimit - cfg.revLimitHysteresis;
+    in.limiter = car.revLimiterActive();
     in.boost = boost;
     in.speed = static_cast<float>(std::abs(car.forwardSpeed()));
     in.brake = static_cast<float>(car.brake());
