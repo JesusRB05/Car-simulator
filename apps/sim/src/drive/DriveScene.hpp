@@ -9,6 +9,7 @@
 
 #include <glm/glm.hpp>
 
+#include "drive/GhostLap.hpp"
 #include "drive/Hud.hpp"
 #include "drive/LapTimer.hpp"
 #include "drive/Obstacles.hpp"
@@ -236,6 +237,7 @@ private:
 
     // Lap timing, the HUD and the start flow. Times are simulation seconds.
     LapTimer lapTimer_;
+    GhostLap ghost_;
     Hud hud_;
     bool debugOverlay_ = false;
     std::filesystem::path recordFile_;

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <functional>
 
+#include "drive/GhostLap.hpp"
 #include "drive/LapTimer.hpp"
 
 using namespace sim::app::drive;
@@ -300,4 +301,20 @@ TEST_CASE("laptimer: time formatting") {
     CHECK(formatLapTime(59.9996) == "1:00.000");
     CHECK(formatDelta(0.1234) == "+0.123");
     CHECK(formatDelta(-1.5) == "-1.500");
+}
+
+TEST_CASE("GhostLap replays the kept lap by lap time") {
+    sim::app::drive::GhostLap ghost;
+    sim::app::drive::GhostLap::Pose pose;
+    CHECK_FALSE(ghost.sample(0.0, pose));
+    for (int step = 0; step <= 1000; ++step) {
+        const double time = step * 0.001;
+        pose.position.x = static_cast<float>(10.0 * time);
+        ghost.record(time, pose);
+    }
+    ghost.keep();
+    REQUIRE(ghost.sample(0.5, pose));
+    CHECK(pose.position.x == doctest::Approx(5.0f).epsilon(0.02));
+    CHECK_FALSE(ghost.sample(2.0, pose)); // past the end of the lap
+    CHECK_FALSE(ghost.sample(-1.0, pose));
 }

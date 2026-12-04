@@ -212,6 +212,7 @@ void DriveScene::reset() {
     // A reset is a new attempt: the lap in progress is abandoned, the lights
     // count down again and the best laps survive.
     lapTimer_.reset();
+    ghost_.discard();
     savedLaps_ = 0;
     countdownEnd_ = world_.time() + kCountdownSeconds;
     goTime_ = -1.0e9;
@@ -453,6 +454,20 @@ void DriveScene::updateLapTimer() {
         if (std::abs(sample.x) < 8.0f && std::abs(sample.y) < 8.0f) { // ignore crash spikes
             gForce_ += (sample - gForce_) * 0.25f;
         }
+    }
+
+    // The ghost records the lap in progress; a new best lap replaces it.
+    if (lapTimer_.completedLaps() != savedLaps_) {
+        if (lapTimer_.lastLapValid() && lapTimer_.lastLapWasBest()) {
+            ghost_.keep();
+        } else {
+            ghost_.discard();
+        }
+    }
+    if (lapTimer_.lapRunning()) {
+        const physics::RigidBody& chassis = car_->chassis();
+        ghost_.record(lapTimer_.currentLapTime(now),
+                      {glm::vec3(bodyMatrix(chassis)[3]), glm::quat(chassis.orientation)});
     }
 
     // A finished lap: remember a new personal best and keep the records on disk.
@@ -806,6 +821,15 @@ void DriveScene::buildScene(render::Scene& scene, float aspect, double frameDelt
         scene.add(cube_,
                   boxAt(beamFrame, glm::vec3(0.0f), {2.0f * static_cast<float>(track_.halfWidth()) + 4.3f, 0.6f, 0.3f}),
                   kKerbRed);
+    }
+
+    // Ghost of the best lap: a slim marker, so it never hides the road ahead.
+    GhostLap::Pose ghost;
+    if (lapTimer_.lapRunning() && ghost_.sample(lapTimer_.currentLapTime(world_.time()), ghost)) {
+        const glm::mat4 at = glm::translate(glm::mat4(1.0f), ghost.position) * glm::mat4_cast(ghost.orientation);
+        const glm::vec4 colour(0.25f, 0.85f, 1.0f, 1.0f);
+        scene.add(cube_, boxAt(at, {0.0f, -0.07f, 0.0f}, {1.5f, 0.12f, 3.8f}), colour);
+        scene.add(cube_, boxAt(at, {0.0f, 0.55f, 0.6f}, {0.08f, 0.5f, 0.9f}), colour);
     }
 
     // Car: the content model when it ships one, the primitive stand-in
