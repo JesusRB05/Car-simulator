@@ -187,3 +187,8 @@ normal load (blue) and the chassis velocity (white).
   configuration of [Section 7.8](PHYSICS_PLAN.md) is not read from data yet.
 - Steering is a direct wheel angle and the circuit sends no force feedback; the
   app's `input` stack drives the wheel separately.
+
+## Ghost car
+
+The best valid lap of the session is replayed as a cyan marker (`drive/GhostLap.hpp`).
+It is sampled every 50 ms, is not saved to disk and has no collision.
