@@ -2,8 +2,11 @@
 
 # Car Simulator
 
-**An open-source driving simulator where the physics come first.**<br>
-Its own physics engine. Its own Vulkan renderer. Cars, karts and tracks defined as data, and mods you can write in an afternoon.
+### A racing sim built from scratch. No game engine. No physics library. Every line open.
+
+Pacejka tyres, a 1 kHz deterministic physics engine and a hand-written Vulkan renderer,<br>
+now with lap times, car setups, engine sound and walls that hit back.<br>
+**It is pre-alpha, and the first contributors will shape it.**
 
 [![CI](https://github.com/JesusRB05/Car-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/JesusRB05/Car-simulator/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/code-GPL--3.0--or--later-blue.svg)](LICENSE)
@@ -20,6 +23,14 @@ Its own physics engine. Its own Vulkan renderer. Cars, karts and tracks defined 
 
 </div>
 
+## Can you beat 1:39.782?
+
+That is the lap our autopilot set on Sierra Verde, 2.78 km of kerbs, gravel and
+one tight hairpin. Build the game, set up the car your way and
+[post your best lap](https://github.com/JesusRB05/Car-simulator/issues/new/choose),
+with the setup you used. Then tell us what felt wrong: that is the most useful
+bug report a young simulator can get.
+
 ## Why this project
 
 Most open-source racing games borrow a general-purpose physics engine and tune
@@ -29,7 +40,7 @@ vehicle model built from real equations (Pacejka tyres, double-wishbone
 kinematics, a full driveline), and every model comes with a test that checks it
 against an analytic solution or a driving manoeuvre.
 
-- **Realism you can verify.** Over 270 tests, with tolerances that are never relaxed to hide a regression.
+- **Realism you can verify.** Over 310 tests, with tolerances that are never relaxed to hide a regression.
 - **No black boxes.** No Jolt, Bullet, PhysX, bgfx, Diligent or Filament: the physics and the renderer are in this repository and written to be read.
 - **Everything is data.** Cars, tracks, skins and tuning are TOML/JSON; scripts are sandboxed Lua; native plugins use a versioned C API.
 - **Open and free.** GPL code, CC BY-SA content, no telemetry and no network connections.
@@ -49,6 +60,18 @@ the differences expressed as data.
 | ![The Halvard GT3 in the showroom](docs/images/gt3_studio_front.png) | ![The second shipped livery](docs/images/gt3_studio_rear.png) |
 
 ## What is in it today
+
+### The game
+- **Menus**: a game front end with car and circuit selection, settings and a
+  pause menu.
+- **Lap timing and HUD**: countdown start, sector and lap times, best laps saved
+  per car and circuit.
+- **Garage setups**: tune the car and save your setups.
+- **Sound**: procedurally synthesised vehicle audio, with no samples.
+- **Contact**: solid circuit barriers with per-zone collision damage.
+
+These are brand new: they are covered by tests where possible, but they need
+people to drive them and report what breaks.
 
 ### Vehicle physics
 - **Tyres**: Pacejka Magic Formula 6.x with combined slip, self-aligning,
@@ -105,7 +128,7 @@ the differences expressed as data.
 - **Mods**: a virtual file system where every mod (folder or `.zip`) is
   mounted over the base content, `mod.toml` manifests with semver dependencies,
   sandboxed Lua scripts and a versioned C API for native plugins.
-- **Tests**: over 270 test cases check the physics against analytic solutions
+- **Tests**: over 310 test cases check the physics against analytic solutions
   and driving manoeuvres (braking, cornering, crashes, jumps, drifting,
   0-100 km/h), the content parsers (glTF, `car.toml`, `track.toml`,
   `track.json`) and the render math.
@@ -122,8 +145,8 @@ Being honest about the gaps helps contributors pick something useful:
 - Normal, metallic-roughness and occlusion maps are read by the loader but not
   sampled yet; the two shipped assets encode everything the shader needs in the
   base colour and emissive maps.
-- No sound, multiplayer or VR yet, and some manoeuvre numbers still need
-  tuning against reference data.
+- No multiplayer or VR yet, the sound has had little listening time, and some
+  manoeuvre numbers still need tuning against reference data.
 
 ## Requirements
 
@@ -207,7 +230,7 @@ skill level. You do not need to be a physicist to help.
 
 | If you are... | You could... |
 |---|---|
-| A **C++ developer** | Pick an issue labelled [`good first issue`](https://github.com/JesusRB05/Car-simulator/labels/good%20first%20issue), work on the HUD, audio, collisions or the renderer |
+| A **C++ developer** | Pick an issue labelled [`good first issue`](https://github.com/JesusRB05/Car-simulator/labels/good%20first%20issue), improve the HUD, audio, collisions or the renderer |
 | A **physics / vehicle-dynamics person** | Validate the tyre, suspension and powertrain models against published data, add test manoeuvres (see [PHYSICS_PLAN](docs/PHYSICS_PLAN.md)) |
 | A **sim racer** | Test with a real wheel and pedals, report how the car feels, help tune force feedback |
 | A **3D artist** | Make fictional cars and circuits under a free licence (see [CONTENT](docs/CONTENT.md)) |

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Car Simulator contributors
+name: Share a lap time
+description: Post your best lap and tell us how the car felt
+title: "Lap time: "
+body:
+  - type: input
+    id: time
+    attributes:
+      label: Lap time and circuit
+      placeholder: 1:41.250, Sierra Verde
+    validations:
+      required: true
+  - type: input
+    id: controls
+    attributes:
+      label: Controls
+      placeholder: Keyboard, gamepad or wheel model
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup and driver aids
+      placeholder: Preset or changed values; ABS/TCS/ESC on or off
+  - type: textarea
+    id: feel
+    attributes:
+      label: What felt wrong or unrealistic?
