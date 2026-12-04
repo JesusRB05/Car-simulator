@@ -129,6 +129,12 @@ Parameters: `tyres.pressure_front/rear`, `suspension.spring_stiffness_front/rear
 setup is applied when the car is built, so it never affects the fixed step.
 Camber and toe are not modelled by the raycast-strut suspension and are not offered.
 
+`[drivetrain] clutch_torque` (N·m) is the torque the clutch can hold. It must
+exceed the engine's peak torque or the clutch slips in every gear; when omitted,
+a car whose engine outmuscles the default clutch gets 1.4x its peak torque.
+`launch_speed` (rad/s, default 0 = off) is the engine speed held at full
+throttle while pulling away with the clutch slipping.
+
 `upshift_speed` and `downshift_speed` are engine speeds (rad/s) compared against
 the speed the **driveline** would turn the engine at — wheel speed × gear ×
 final drive — not against the engine's own speed. At a standing start the clutch

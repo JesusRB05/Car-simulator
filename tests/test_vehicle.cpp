@@ -1662,9 +1662,10 @@ TEST_CASE("VehicleModel: the automatic box shifts on the driveline, not on a sli
         trace += "->" + std::to_string(car.gear()) + "@" + std::to_string(car.forwardSpeed()) + " ";
         if (car.gear() < previousGear) {
             ++downshifts;
-        } else if (car.forwardSpeed() < upshiftRoadSpeed(previousGear) * 0.95) {
-            // The old engine-speed criterion shifted to 2nd at 8 m/s, where the
-            // real answer is 23 m/s.
+        } else if (car.forwardSpeed() < upshiftRoadSpeed(previousGear) * 0.90) {
+            // A driven wheel under full torque slips a few percent, so the box
+            // changes slightly below the no-slip road speed. The old engine-speed criterion shifted to 2nd at 8 m/s,
+            // where the real answer is 23 m/s.
             ++earlyShifts;
         }
         previousGear = car.gear();
@@ -1725,4 +1726,44 @@ TEST_CASE("VehicleModel: traction control tames a low-grip launch") {
     CHECK(peakWithout > 1.0);
     CHECK(peakWithTcs < 0.6);
     CHECK(speedWith >= speedWithout * 0.9); // the aid costs a little speed, not the launch
+}
+
+TEST_CASE("VehicleModel: the GT3 clutch holds the engine instead of slipping on the limiter") {
+    // With a clutch weaker than the engine the revs stayed on the limiter in every
+    // gear and the car sounded like it never changed up.
+    sim::vfs::VirtualFileSystem vfs;
+    REQUIRE(vfs.mount(std::filesystem::path(SIM_SOURCE_DIR) / "content" / "base"));
+    const sim::app::CarLoadResult catalog = sim::app::loadCars(vfs);
+    const sim::app::CarSpec* gt3 = nullptr;
+    for (const sim::app::CarSpec& spec : catalog.cars) {
+        if (spec.id == "halvard_gt3") {
+            gt3 = &spec;
+        }
+    }
+    REQUIRE(gt3 != nullptr);
+    const VehicleSetup& setup = gt3->setup;
+
+    physics::PhysicsWorld world;
+    FlatGroundQuery ground(0.0, 1.2);
+    VehicleModel& car = VehicleModel::spawn(world, setup, ground);
+    VehicleInput input;
+    input.throttle = 1.0;
+    car.setInput(input);
+
+    int limiterSteps = 0;
+    Real lowestAfterUpshift = setup.engine.config.revLimit;
+    for (int i = 0; i < 20000; ++i) {
+        car.step(world.fixedStep);
+        // Top gear may legitimately reach the limiter at the end of the straight.
+        limiterSteps += car.revLimiterActive() && car.gear() < 6 ? 1 : 0;
+        if (car.gear() >= 2 && !car.shifting()) {
+            lowestAfterUpshift = std::min(lowestAfterUpshift, car.engineSpeed());
+        }
+    }
+    MESSAGE("limiter steps " << limiterSteps << ", lowest revs after an upshift " << lowestAfterUpshift << ", gear "
+                             << car.gear() << ", speed " << car.forwardSpeed());
+    CHECK(limiterSteps < 200);
+    // The revs fall when changing up: that is what the driver hears.
+    CHECK(lowestAfterUpshift < 0.8 * setup.engine.config.revLimit);
+    CHECK(car.gear() >= 5);
 }
