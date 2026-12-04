@@ -77,6 +77,7 @@ private:
     GameScreen lastScreen_ = GameScreen::MainMenu;
     bool lastPaused_ = false;
     PauseView pauseView_ = PauseView::Menu;
+    bool setupOpen_ = false; // the garage setup window on the car screen
 
     int variantIndex_ = 0;
 };

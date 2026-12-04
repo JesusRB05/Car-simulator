@@ -8,6 +8,7 @@
 // height, and holds no simulation state: DriveScene fills a HudFrame every
 // frame.
 
+#include <array>
 #include <vector>
 
 #include <glm/glm.hpp>
@@ -39,6 +40,8 @@ struct HudFrame {
 
     glm::vec2 carPosition{0.0f}; // world (x, z)
     float carHeading = 0.0f;     // radians about +Y, 0 faces -Z
+
+    std::array<float, 4> damage{}; // severity 0..1: front, rear, left, right
 };
 
 class Hud {
@@ -53,7 +56,7 @@ public:
     void setVisible(bool visible) { visible_ = visible; }
     void toggleVisible() { visible_ = !visible_; }
     bool mph() const { return mph_; }
-    void toggleUnits() { mph_ = !mph_; }
+    void setMph(bool mph) { mph_ = mph; }
     bool gForceMeter() const { return gForce_; }
     void toggleGForce() { gForce_ = !gForce_; }
 

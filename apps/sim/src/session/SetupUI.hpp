@@ -13,7 +13,8 @@ struct CarSpec;
 // stiffness, ride height, downforce, top speed). Edits go to the SetupManager,
 // which is what the drive scene reads when it spawns the car.
 //
-// Call once per frame while the garage is showing.
-void drawSetupPanel(const CarSpec& car);
+// Call once per frame while the garage is showing. Nothing is drawn unless
+// `open` is set; the window's close button clears it.
+void drawSetupPanel(const CarSpec& car, bool& open);
 
 } // namespace sim::app

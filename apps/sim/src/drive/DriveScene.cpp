@@ -955,6 +955,9 @@ void DriveScene::drawHud() {
         frame.steer = std::clamp(car.steerAngle() / std::max(car.setup().maxSteerAngle, 1e-3), -1.0, 1.0);
         frame.gLat = gForce_.x;
         frame.gLong = gForce_.y;
+        for (std::size_t zone = 0; zone < frame.damage.size(); ++zone) {
+            frame.damage[zone] = static_cast<float>(car.damage().severity[zone]);
+        }
         frame.timer = &lapTimer_;
         frame.simTime = now;
         frame.offTrack = offTrack_;

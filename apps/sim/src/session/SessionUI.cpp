@@ -228,6 +228,7 @@ SessionUI::Action SessionUI::draw(SessionState& state, input::WheelManager* whee
 
     if (state.screen != lastScreen_ || state.paused != lastPaused_) {
         focusPending_ = true;
+        setupOpen_ = false;
         lastScreen_ = state.screen;
         lastPaused_ = state.paused;
     }
@@ -453,7 +454,11 @@ void SessionUI::drawCarSelect(SessionState& state) {
     if (selected != nullptr) {
         drawCarSpecs(*selected);
         drawSkinPicker(state, *selected);
-        drawSetupPanel(*selected);
+        ImGui::Spacing();
+        if (ImGui::Button(setupOpen_ ? "CLOSE SETUP" : "CAR SETUP", ImVec2(-1.0f, 40.0f))) {
+            setupOpen_ = !setupOpen_;
+        }
+        drawSetupPanel(*selected, setupOpen_);
     } else {
         ImGui::TextDisabled("No cars installed.");
     }
@@ -730,17 +735,6 @@ void SessionUI::drawSettingsPanel(SessionState& state) {
         }
         if (ImGui::BeginTabItem("Graphics")) {
             ImGui::Spacing();
-            ImGui::SetNextItemWidth(260.0f);
-            if (ImGui::BeginCombo("Quality", graphicsQualityName(s.quality))) {
-                for (int q = 0; q <= static_cast<int>(GraphicsQuality::Ultra); ++q) {
-                    const GraphicsQuality quality = static_cast<GraphicsQuality>(q);
-                    if (ImGui::Selectable(graphicsQualityName(quality), quality == s.quality)) {
-                        s.quality = quality;
-                    }
-                }
-                ImGui::EndCombo();
-            }
-            ImGui::TextDisabled("The preset is saved; the renderer does not read it yet.");
             ImGui::Checkbox("Reduced motion", &state.reducedMotion);
             ImGui::EndTabItem();
         }
@@ -751,7 +745,6 @@ void SessionUI::drawSettingsPanel(SessionState& state) {
             if (ImGui::SliderInt("Master volume", &percent, 0, 100, "%d%%")) {
                 s.masterVolume = static_cast<float>(percent) / 100.0f;
             }
-            ImGui::TextDisabled("Saved as audio.master_volume; mixing reads it when audio output is wired.");
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Gameplay")) {

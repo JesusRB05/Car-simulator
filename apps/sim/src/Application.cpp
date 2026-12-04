@@ -180,6 +180,8 @@ bool Application::initialise() {
     const double fixedDt = config_->getDouble("physics.fixed_dt", 1.0 / 1000.0);
     physicsClock_.setFixedDt(fixedDt);
     world_.fixedStep = fixedDt;
+    // Before any car is spawned, so saved garage setups apply from the first drive.
+    SetupManager::instance().setDirectory(userDataDirectory() / "setups");
     const CarSpec* selectedCar = CarCatalog::instance().find(session_.selection.carId);
     if (selectedCar == nullptr) {
         selectedCar = CarCatalog::instance().defaultCar();
@@ -240,9 +242,8 @@ bool Application::initialise() {
     telemetry_ = std::make_unique<telemetry::Telemetry>(600);
 
     audio_ = std::make_unique<audio::AudioEngine>(config_->getBool("audio.enabled", true));
-    // Volumes in [0, 1]; a settings slider only has to write these two keys.
-    audio_->setMasterVolume(static_cast<float>(config_->getDouble("audio.master_volume", 0.8)));
-    audio_->setSfxVolume(static_cast<float>(config_->getDouble("audio.sfx_volume", 1.0)));
+    // Volumes in [0, 1]; the main loop applies them every frame (applyLiveSettings).
+    sfxVolume_ = static_cast<float>(config_->getDouble("audio.sfx_volume", 1.0));
 
     // Native plugins are opt-in: nothing in `plugins/` is loaded unless the user
     // sets `plugins.enabled = true` and lists the file in `plugins.allow`. Every
@@ -780,7 +781,8 @@ void Application::handleCameraKeys() {
                 drive_->hud().toggleVisible();
             }
             if (ImGui::IsKeyPressed(ImGuiKey_U, false) && !io.KeyCtrl) {
-                drive_->hud().toggleUnits();
+                session_.settings.speedUnit =
+                    session_.settings.speedUnit == SpeedUnit::Mph ? SpeedUnit::Kmh : SpeedUnit::Mph;
             }
             if (ImGui::IsKeyPressed(ImGuiKey_F, false) && !io.KeyCtrl) {
                 drive_->hud().toggleGForce();
@@ -1100,6 +1102,17 @@ void Application::drawSessionUi() {
     }
 }
 
+void Application::applyLiveSettings() {
+    // Vehicle sound is silenced in the menus and while paused: the synth keeps its
+    // last state when the simulation stops, so it would otherwise drone on.
+    const bool driving = session_.screen == GameScreen::Driving && !session_.paused;
+    audio_->setMasterVolume(session_.settings.masterVolume);
+    audio_->setSfxVolume(driving ? sfxVolume_ : 0.0f);
+    if (drive_ != nullptr) {
+        drive_->hud().setMph(session_.settings.speedUnit == SpeedUnit::Mph);
+    }
+}
+
 void Application::applyVideoSettings() {
     const GameSettings& wanted = session_.settings;
     if (settingsApplied_ && !wanted.videoDiffers(appliedSettings_)) {
@@ -1209,6 +1222,7 @@ int Application::run() {
         scripts_->callOnUpdate(delta);
         plugins_->update(delta);
         net_->update(delta);
+        applyLiveSettings();
         audio_->update();
 
         SimSnapshot interpolated;
