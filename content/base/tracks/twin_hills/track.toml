@@ -1,0 +1,46 @@
+# Twin Hills - base track descriptor (CC BY-SA 4.0). SI units; +X right, -Z
+# forward; the car starts on the main straight at x = 0 heading -Z.
+
+id = "twin_hills"
+name = "Twin Hills"
+author = "Car Simulator contributors"
+license = "CC BY-SA 4.0"
+location = "Procedural test loop"
+description = "A left-hand circuit: a long straight into a wide hairpin, a tight infield kink and a fast loop over two hills."
+
+[geometry]
+loop = true
+sample_spacing = 1.0
+half_width = 5.5
+kerb_width = 1.0
+start_z = 40.0
+control_points = [
+    [0.0, 150.0],
+    [0.0, 20.0],
+    [0.0, -120.0],
+    [-12.0, -170.0],
+    [-55.0, -190.0],
+    [-100.0, -165.0],
+    [-100.0, -115.0],
+    [-65.0, -80.0],
+    [-70.0, -30.0],
+    [-130.0, 0.0],
+    [-170.0, 60.0],
+    [-160.0, 140.0],
+    [-110.0, 175.0],
+    [-70.0, 140.0],
+    [-35.0, 185.0],
+    [-8.0, 190.0],
+]
+
+[[terrain.hills]]
+x = -80.0
+z = -150.0
+height = 4.0
+sigma = 50.0
+
+[[terrain.hills]]
+x = -150.0
+z = 90.0
+height = 5.0
+sigma = 55.0
