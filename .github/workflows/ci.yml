@@ -82,7 +82,7 @@ jobs:
             ninja-build pkg-config autoconf autoconf-archive automake libtool \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
             libxinerama-dev libxkbcommon-dev libwayland-dev wayland-protocols \
-            libasound2-dev libpulse-dev python3-venv
+            libasound2-dev libpulse-dev python3-venv libltdl-dev
 
       - name: Setup compiler
         run: |
@@ -246,7 +246,7 @@ jobs:
             ninja-build pkg-config autoconf autoconf-archive automake libtool \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
             libxinerama-dev libxkbcommon-dev libwayland-dev wayland-protocols \
-            libasound2-dev libpulse-dev python3-venv \
+            libasound2-dev libpulse-dev python3-venv libltdl-dev \
             libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
 
       - name: Bootstrap vcpkg
