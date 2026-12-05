@@ -219,7 +219,9 @@ jobs:
           set -euo pipefail
           cat hashes/statehash-linux/statehash.txt hashes/statehash-windows/statehash.txt
           if ! diff -u hashes/statehash-linux/statehash.txt hashes/statehash-windows/statehash.txt; then
-            echo "::error::physics or car-manoeuvre state hash differs between Windows and Linux"
+            echo "::error::physics or car-manoeuvre state hash differs between Windows and Linux. Linux: $(tr '
+' '  ' < hashes/statehash-linux/statehash.txt) Windows: $(tr '
+' '  ' < hashes/statehash-windows/statehash.txt)"
             exit 1
           fi
           echo "Windows and Linux physics and car-manoeuvre state hashes match."
