@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 The Car Simulator contributors
 #
-# Runs `cmake` with the given arguments and, if it fails, repeats the end of the
+# Runs `cmake` (configure or build) and, if it fails, repeats the errors of the
 # output as an error annotation, readable on the run page without opening logs.
 set -uo pipefail
 
@@ -12,6 +12,6 @@ status=${PIPESTATUS[0]}
 if [ "$status" -ne 0 ]; then
     message="$( (grep -a -E -A6 '^(CMake Error|error:)|error: ' "$log" | head -n 40; echo '--- tail ---'; tail -n 15 "$log") |
         sed -e 's/%/%25/g' -e 's/\r//g' | awk '{ printf "%s%%0A", $0 }')"
-    echo "::error title=CMake configure failed::${message}"
+    echo "::error title=CMake step failed::${message}"
 fi
 exit "$status"

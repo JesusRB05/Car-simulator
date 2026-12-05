@@ -107,10 +107,10 @@ jobs:
         env:
           CC: ${{ matrix.cc }}
           CXX: ${{ matrix.cxx }}
-        run: bash tools/ci/configure.sh --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }}
+        run: bash tools/ci/cmake_annotated.sh --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }}
 
       - name: Build
-        run: cmake --build --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }}
+        run: bash tools/ci/cmake_annotated.sh --build --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }}
 
       - name: Test
         run: ctest --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }}
@@ -267,12 +267,12 @@ jobs:
           CC: gcc
           CXX: g++
         run: |
-          bash tools/ci/configure.sh --preset linux-gcc-release \
+          bash tools/ci/cmake_annotated.sh --preset linux-gcc-release \
             -DSIM_ENABLE_GPU_TESTS=ON \
             -DSIM_VULKAN_ICD=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
 
       - name: Build
-        run: cmake --build --preset linux-gcc-release
+        run: bash tools/ci/cmake_annotated.sh --build --preset linux-gcc-release
 
       - name: Generate golden candidates if missing
         run: |
