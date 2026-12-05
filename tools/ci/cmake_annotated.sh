@@ -15,7 +15,11 @@ fi
 "$tool" "$@" 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 if [ "$status" -ne 0 ]; then
-    message="$( (grep -a -E -A6 '^(CMake Error|error:)|error: |[*]{3}|Failed|VUID|ERROR' "$log" | head -n 60; echo '--- tail ---'; tail -n 15 "$log") |
+    pattern='^(CMake Error|error:)|error: |VUID'
+    if [ "$tool" = "ctest" ]; then
+        pattern='\[(error|critical)\]|rror:|VUID|\*\*\*Failed|VK_ERROR'
+    fi
+    message="$( (grep -a -E -A2 "$pattern" "$log" | head -n 60; echo '--- tail ---'; tail -n 15 "$log") |
         sed -e 's/%/%25/g' -e 's/\r//g' | awk '{ printf "%s%%0A", $0 }')"
     echo "::error title=${tool} step failed::${message}"
 fi
