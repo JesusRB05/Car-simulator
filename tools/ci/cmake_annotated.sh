@@ -10,7 +10,7 @@ log="$(mktemp)"
 cmake "$@" 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 if [ "$status" -ne 0 ]; then
-    message="$( (grep -a -E -A6 '^(CMake Error|error:)|error: ' "$log" | head -n 40; echo '--- tail ---'; tail -n 15 "$log") |
+    message="$( (grep -a -E -A6 '^(CMake Error|error:)|error: ' "$log" | head -n 60; echo '--- tail ---'; tail -n 15 "$log") |
         sed -e 's/%/%25/g' -e 's/\r//g' | awk '{ printf "%s%%0A", $0 }')"
     echo "::error title=CMake step failed::${message}"
 fi

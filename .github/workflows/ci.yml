@@ -110,7 +110,7 @@ jobs:
         run: bash tools/ci/cmake_annotated.sh --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }}
 
       - name: Build
-        run: bash tools/ci/cmake_annotated.sh --build --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }}
+        run: bash tools/ci/cmake_annotated.sh --build --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }} -- -k 0
 
       - name: Test
         run: ctest --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }}
@@ -272,7 +272,7 @@ jobs:
             -DSIM_VULKAN_ICD=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
 
       - name: Build
-        run: bash tools/ci/cmake_annotated.sh --build --preset linux-gcc-release
+        run: bash tools/ci/cmake_annotated.sh --build --preset linux-gcc-release -- -k 0
 
       - name: Generate golden candidates if missing
         run: |
