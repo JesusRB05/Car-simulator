@@ -150,10 +150,10 @@ void Renderer::ensurePipelines(rhi::Format colorFormat) {
         return;
     }
 
+    // Location 3 (tangent) is left out: the mesh shader does not read it yet.
     const std::vector<rhi::VertexAttribute> attributes = {{0, 0, rhi::VertexFormat::Float3, offsetof(Vertex, position)},
                                                           {1, 0, rhi::VertexFormat::Float3, offsetof(Vertex, normal)},
                                                           {2, 0, rhi::VertexFormat::Float2, offsetof(Vertex, uv)},
-                                                          {3, 0, rhi::VertexFormat::Float4, offsetof(Vertex, tangent)},
                                                           {4, 0, rhi::VertexFormat::Float4, offsetof(Vertex, color)}};
 
     // Reversed-Z: near maps to 1 and far to 0, so a fragment passes when its
@@ -183,13 +183,11 @@ void Renderer::ensurePipelines(rhi::Format colorFormat) {
     transparentPipeline_ = std::make_unique<rhi::GraphicsPipeline>(device_, transparent);
 
     const rhi::ShaderModule* shadowVertex = shaders_.get("shaders/shadow.vertex.spv");
-    const rhi::ShaderModule* shadowFragment = shaders_.get("shaders/shadow.fragment.spv");
-    if (shadowVertex != nullptr && shadowFragment != nullptr) {
+    if (shadowVertex != nullptr) {
         rhi::GraphicsPipelineDesc shadow;
         shadow.vertexBindings = {{0, sizeof(Vertex), false}};
         shadow.vertexAttributes = {{0, 0, rhi::VertexFormat::Float3, offsetof(Vertex, position)}};
         shadow.vertexStage = {shadowVertex, "vertexMain"};
-        shadow.fragmentStage = {shadowFragment, "fragmentMain"};
         shadow.topology = rhi::PrimitiveTopology::TriangleList;
         shadow.cullMode = rhi::CullMode::None;
         shadow.depthTest = true;
