@@ -269,7 +269,7 @@ jobs:
         run: |
           bash tools/ci/cmake_annotated.sh --preset linux-gcc-release \
             -DSIM_ENABLE_GPU_TESTS=ON \
-            -DSIM_VULKAN_ICD=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+            -DSIM_VULKAN_ICD="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n 1)"
 
       - name: Build
         run: bash tools/ci/cmake_annotated.sh --build --preset linux-gcc-release -- -k 0
