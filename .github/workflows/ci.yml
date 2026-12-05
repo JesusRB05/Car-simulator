@@ -107,7 +107,7 @@ jobs:
         env:
           CC: ${{ matrix.cc }}
           CXX: ${{ matrix.cxx }}
-        run: cmake --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }}
+        run: bash tools/ci/configure.sh --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }}
 
       - name: Build
         run: cmake --build --preset linux-${{ matrix.compiler }}-${{ matrix.build_type }}
@@ -267,7 +267,7 @@ jobs:
           CC: gcc
           CXX: g++
         run: |
-          cmake --preset linux-gcc-release \
+          bash tools/ci/configure.sh --preset linux-gcc-release \
             -DSIM_ENABLE_GPU_TESTS=ON \
             -DSIM_VULKAN_ICD=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
 
