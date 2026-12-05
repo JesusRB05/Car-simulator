@@ -12,10 +12,11 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace sim::app::json {
+
+struct Member;
 
 struct Value {
     enum class Type { Null, Bool, Number, String, Array, Object };
@@ -24,8 +25,8 @@ struct Value {
     bool boolean = false;
     double number = 0.0;
     std::string text;
-    std::vector<Value> items;                           // Array
-    std::vector<std::pair<std::string, Value>> members; // Object, in file order
+    std::vector<Value> items;    // Array
+    std::vector<Member> members; // Object, in file order
 
     bool isNull() const { return type == Type::Null; }
     bool isBool() const { return type == Type::Bool; }
@@ -39,8 +40,19 @@ struct Value {
     const Value* find(std::string_view key) const;
     // Element `index` of an array, or nullptr.
     const Value* at(std::size_t index) const;
-    std::size_t size() const { return isArray() ? items.size() : members.size(); }
+    std::size_t size() const;
 };
+
+// A struct rather than std::pair: a pair of a still incomplete Value does not
+// compile with Clang and libstdc++.
+struct Member {
+    std::string first;
+    Value second;
+};
+
+inline std::size_t Value::size() const {
+    return isArray() ? items.size() : members.size();
+}
 
 // Parses `text`. On failure returns nullopt and fills `error` with a message
 // that names the line and column. The input must be exactly one value plus

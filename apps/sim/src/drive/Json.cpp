@@ -145,7 +145,7 @@ private:
             if (!value) {
                 return std::nullopt;
             }
-            object.members.emplace_back(std::move(key), std::move(*value));
+            object.members.push_back(Member{std::move(key), std::move(*value)});
             skipWhitespace();
             if (peek() == ',') {
                 take();
