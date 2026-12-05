@@ -17,7 +17,7 @@ status=${PIPESTATUS[0]}
 if [ "$status" -ne 0 ]; then
     pattern='^(CMake Error|error:)|error: |VUID'
     if [ "$tool" = "ctest" ]; then
-        pattern='\[(error|critical)\]|rror:|VUID|\*\*\*Failed|VK_ERROR'
+        pattern='\[vulkan\] \[(warning|error)|VUID|validation message|VK_ERROR'
     fi
     message="$( (grep -a -E -A2 "$pattern" "$log" | head -n 60; echo '--- tail ---'; tail -n 15 "$log") |
         sed -e 's/%/%25/g' -e 's/\r//g' | awk '{ printf "%s%%0A", $0 }')"
