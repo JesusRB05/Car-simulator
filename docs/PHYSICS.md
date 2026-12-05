@@ -445,8 +445,10 @@ Physics is the heart of the simulator's determinism:
   the same.
 - `-ffast-math` forbidden; FMA contraction disabled; MSVC in `/fp:precise`.
 
-With this, the same input sequence produces exactly the same trajectory on any
-machine.
+With this, the same input sequence produces exactly the same trajectory on the
+same platform. Across Windows (MSVC) and Linux (GCC) only the joint-physics
+state hash matches today: collisions and the car manoeuvre diverge slightly, so
+CI reports that difference as a warning.
 
 ## Tests (`tests/test_physics.cpp`, `tests/test_collision.cpp`, `tests/test_vehicle.cpp`)
 
