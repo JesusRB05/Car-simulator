@@ -15,7 +15,7 @@ find_package(SDL3 CONFIG REQUIRED)
 find_package(PhysFS CONFIG REQUIRED)
 find_package(volk CONFIG REQUIRED)
 find_package(VulkanMemoryAllocator CONFIG REQUIRED)
-find_package(ktx CONFIG REQUIRED)
+find_package(Ktx CONFIG REQUIRED)
 find_package(meshoptimizer CONFIG REQUIRED)
 find_package(sol2 CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
@@ -30,12 +30,12 @@ endif()
 # ---------------------------------------------------------------------------
 # LuaJIT ships no CMake package config through vcpkg; describe it by hand.
 # ---------------------------------------------------------------------------
-find_path(SIM_LUAJIT_INCLUDE_DIR NAMES lua.h PATH_SUFFIXES luajit REQUIRED)
-find_library(SIM_LUAJIT_LIBRARY NAMES lua51 lua5.1 luajit REQUIRED)
+find_path(SIM_LUAJIT_INCLUDE_DIR NAMES lua.h PATH_SUFFIXES luajit luajit-2.1 REQUIRED)
+find_library(SIM_LUAJIT_LIBRARY NAMES lua51 lua5.1 luajit luajit-5.1 REQUIRED)
 add_library(sim_luajit INTERFACE)
 add_library(sim::luajit ALIAS sim_luajit)
 target_include_directories(sim_luajit INTERFACE "${SIM_LUAJIT_INCLUDE_DIR}")
-target_link_libraries(sim_luajit INTERFACE "${SIM_LUAJIT_LIBRARY}")
+target_link_libraries(sim_luajit INTERFACE "${SIM_LUAJIT_LIBRARY}" ${CMAKE_DL_LIBS})
 
 # ---------------------------------------------------------------------------
 # Header-only dependencies without a package config.

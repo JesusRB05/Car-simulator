@@ -8,5 +8,5 @@ target_include_directories(sim_vfs PUBLIC include)
 target_link_libraries(sim_vfs
     PUBLIC
         sim::core
-        PhysFS::PhysFS)
+        $<IF:$<TARGET_EXISTS:PhysFS::PhysFS>,PhysFS::PhysFS,PhysFS::PhysFS-static>)
 sim_configure_target(sim_vfs)

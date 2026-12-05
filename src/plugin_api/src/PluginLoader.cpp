@@ -110,7 +110,7 @@ void* loadSymbolRaw(void* library, const char* name) {
 #if defined(_WIN32)
     return reinterpret_cast<void*>(GetProcAddress(static_cast<HMODULE>(library), name));
 #else
-    return SDL_LoadFunction(static_cast<SDL_SharedObject*>(library), name);
+    return reinterpret_cast<void*>(SDL_LoadFunction(static_cast<SDL_SharedObject*>(library), name));
 #endif
 }
 
