@@ -285,7 +285,7 @@ jobs:
         shell: bash
 
       - name: Headless GPU tests
-        run: ctest --test-dir build/linux-gcc-release -L gpu --output-on-failure
+        run: bash tools/ci/cmake_annotated.sh ctest --test-dir build/linux-gcc-release -L gpu --output-on-failure
 
       - name: Upload screenshots
         if: always()
